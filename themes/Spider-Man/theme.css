@@ -213,7 +213,8 @@ body {
 
 /* ---------- Note ---------- */
 
-.workspace-leaf-content[data-type="markdown"] .view-content {
+.workspace-leaf-content[data-type="markdown"] .view-content,
+.workspace-leaf-content[data-type="empty"] .view-content {
   background-image: var(--spider-web);
   background-repeat: no-repeat;
   background-position: top right;
@@ -897,6 +898,74 @@ body {
 
 .cm-s-obsidian span.cm-highlight.cm-strong {
   background: var(--comic-yellow);
+}
+
+/* ----- Buttons: same ink, shadow and press as the callouts ----- */
+
+.modal button:not(.modal-close-button):not(.clickable-icon),
+.setting-item button,
+.text-icon-button.empty-state-action,
+.exb-card button,
+.recall-modal button {
+  border: var(--comic-border);
+  border-radius: var(--comic-radius);
+  background: var(--comic-paper);
+  box-shadow: 2px 2px 0 var(--comic-shade);
+  color: var(--text-normal);
+  font-weight: 700;
+  transition: transform 80ms ease, box-shadow 80ms ease;
+}
+
+.modal button:not(.modal-close-button):not(.clickable-icon):hover,
+.setting-item button:hover,
+.text-icon-button.empty-state-action:hover,
+.exb-card button:hover,
+.recall-modal button:hover {
+  background: var(--comic-paper);
+  box-shadow: 3px 3px 0 var(--comic-shade);
+  transform: translate(-1px, -1px);
+}
+
+.modal button:not(.modal-close-button):not(.clickable-icon):active,
+.setting-item button:active,
+.text-icon-button.empty-state-action:active,
+.exb-card button:active,
+.recall-modal button:active {
+  box-shadow: 0 0 0 var(--comic-shade);
+  transform: translate(2px, 2px);
+}
+
+.modal button.mod-cta,
+.setting-item button.mod-cta,
+.exb-card button.mod-cta,
+.recall-modal button.mod-cta {
+  background: var(--comic-yellow);
+  color: #100d14;
+}
+
+.modal button.mod-warning,
+.setting-item button.mod-warning {
+  background: var(--color-red);
+  color: #ffffff;
+}
+
+.empty-state-container .text-icon-button.empty-state-action {
+  border: var(--comic-border);
+  box-shadow: 2px 2px 0 var(--comic-shade);
+  background: var(--comic-paper);
+  border-radius: var(--comic-radius);
+  padding: 0.55em 1.1em;
+  text-align: left;
+}
+
+.empty-state-container .text-icon-button.empty-state-action:hover { box-shadow: 3px 3px 0 var(--comic-shade); transform: translate(-1px, -1px); }
+.empty-state-container .text-icon-button.empty-state-action:active { box-shadow: 0 0 0 var(--comic-shade); transform: translate(2px, 2px); }
+
+.empty-state-action .suggestion-hotkey {
+  border: 1px solid var(--comic-ink);
+  border-radius: 3px;
+  background: var(--comic-yellow);
+  color: #100d14;
 }
 
 /* ----- Graph and phone ----- */

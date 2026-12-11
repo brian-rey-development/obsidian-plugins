@@ -1,13 +1,16 @@
-.recall-modal {
+.modal.recall-modal {
   --recall-color: var(--color-purple);
+  --recall-text: #ffffff;
   width: min(620px, 92vw);
   padding: 0;
   overflow: hidden;
-  border: 2px solid var(--recall-color);
+  border: var(--comic-border, 2px solid var(--recall-color));
+  border-radius: var(--comic-radius, var(--radius-l));
+  box-shadow: var(--comic-shadow, none);
 }
 
 .recall-modal .modal-content { padding: 0; }
-.recall-modal .modal-close-button { z-index: 2; }
+.recall-modal .modal-close-button { z-index: 2; color: var(--recall-text); }
 .recall-modal:has(.recall-definition) { --recall-color: var(--color-cyan); }
 .recall-modal:has(.recall-formula) { --recall-color: var(--color-orange); }
 
@@ -16,8 +19,9 @@
   align-items: center;
   gap: 0.8em;
   padding: 0.9em 3em 0.9em 1em;
-  border-bottom: 1px solid rgb(from var(--recall-color) r g b / 0.35);
-  background: rgb(from var(--recall-color) r g b / 0.14);
+  border-bottom: var(--comic-border, 1px solid var(--recall-color));
+  background: var(--recall-color);
+  color: var(--recall-text);
 }
 
 .recall-icon {
@@ -26,20 +30,28 @@
   place-items: center;
   width: 2.4em;
   height: 2.4em;
-  border-radius: var(--radius-m);
-  background: var(--recall-color);
-  color: var(--background-primary);
+  border: var(--comic-border, none);
+  border-radius: var(--comic-radius, var(--radius-m));
+  background: var(--comic-paper, var(--background-primary));
+  color: var(--text-normal);
   font-weight: 700;
 }
 
-.recall-title { font-weight: 650; }
+.recall-title { font-weight: 700; }
+.recall-head .recall-sub { color: inherit; opacity: 0.85; }
 .recall-sub { color: var(--text-muted); font-family: var(--font-monospace); font-size: 0.82em; }
-.recall-body { padding: 1.2em 1.2em 1.2em; }
+.recall-body { padding: 1.2em; background: var(--comic-paper, var(--background-primary)); }
 .recall-front { font-size: 1.15em; font-weight: 600; }
 .recall-answer { margin-top: 1em; padding-top: 0.8em; border-top: 1px dashed var(--background-modifier-border); }
 .recall-actions { display: flex; gap: 0.5em; margin-top: 1.1em; }
 .recall-rate { display: flex; flex: 1; flex-direction: column; align-items: center; gap: 0.15em; height: auto; padding: 0.5em 0.4em; }
 .recall-interval { color: var(--text-muted); font-family: var(--font-monospace); font-size: 0.8em; }
-.recall-rate-1 { border-color: var(--color-red); }
-.recall-rate-3 { border-color: var(--color-green); }
+.recall-rate { color: #100d14; }
+.recall-rate-1 { background: var(--color-red) !important; color: #ffffff; }
+.recall-rate-2 { background: var(--color-orange) !important; }
+.recall-rate-3 { background: var(--color-green) !important; }
+.recall-rate-4 { background: var(--color-blue) !important; color: #ffffff; }
+.recall-rate .recall-interval { color: inherit; opacity: 0.85; }
 .recall-done { padding: 2em; text-align: center; }
+.theme-dark .recall-modal { --recall-text: #100d14; }
+.theme-dark .recall-rate-1, .theme-dark .recall-rate-4 { color: #100d14; }
