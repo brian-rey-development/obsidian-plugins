@@ -29,7 +29,7 @@ To add your own, edit `snippets.json` in the installed plugin folder and run **R
 
 ## Pasted SVG
 
-When you paste SVG code into a note, the plugin saves it to `Media/Diagrams` as a `.fig.svg` file with a grid background. Then it embeds the file in the note. The [Spider-Man theme](../../themes/Spider-Man) centers these figures and adapts them to dark mode.
+When you paste SVG code into a note, the plugin saves it to `Media/Diagrams` as a `.fig.svg` file with a grid background. Then it embeds the file in the note, centered, and adapts its colors to dark mode.
 
 ## Attachment folders
 
