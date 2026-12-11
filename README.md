@@ -6,10 +6,10 @@ This repository holds four plugins and a Spider-Man theme for [Obsidian](https:/
 
 | Folder | What it does |
 |---|---|
-| `plugins/slash-snippets` | Type `/` to insert a snippet. Saves pasted SVG code as a figure and sorts new attachments into `Media/Diagrams`, `Media/SVG` and `Media/Images`. |
-| `plugins/spider-toggle` | Click the spider in the top left corner to switch between light and dark mode. Needs the Spider-Man theme. |
-| `plugins/paste-reflow` | Joins hard-wrapped pasted lines into paragraphs and converts LaTeX delimiters to Obsidian math. |
-| `plugins/plain-code-files` | Creates, opens and edits code files with syntax highlighting. |
+| [`plugins/slash-snippets`](plugins/slash-snippets) | Type `/` to insert a snippet. Saves pasted SVG code as a figure and sorts new attachments into `Media/Diagrams`, `Media/SVG` and `Media/Images`. |
+| [`plugins/spider-toggle`](plugins/spider-toggle) | Click the spider in the top left corner to switch between light and dark mode. Needs the Spider-Man theme. |
+| [`plugins/paste-reflow`](plugins/paste-reflow) | Joins hard-wrapped pasted lines into paragraphs and converts LaTeX delimiters to Obsidian math. |
+| [`plugins/plain-code-files`](plugins/plain-code-files) | Creates, opens and edits code files with syntax highlighting. |
 | `themes/Spider-Man` | Light mode is Peter Parker in red and blue. Dark mode is Miles Morales in black and red. |
 
 ## Install
