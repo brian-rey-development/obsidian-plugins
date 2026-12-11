@@ -1,0 +1,9 @@
+{
+  "id": "plain-code-files",
+  "name": "Plain Code Files",
+  "version": "0.1.0",
+  "minAppVersion": "1.4.0",
+  "description": "Opens and edits Python and other code files with syntax highlighting.",
+  "author": "Brian",
+  "isDesktopOnly": false
+}

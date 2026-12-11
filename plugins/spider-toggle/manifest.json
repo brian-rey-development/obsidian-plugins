@@ -1,0 +1,8 @@
+{
+  "id": "spider-toggle",
+  "name": "Spider Toggle",
+  "version": "1.0.0",
+  "minAppVersion": "1.0.0",
+  "description": "Click the spider to switch between light and dark mode",
+  "author": "Brian"
+}

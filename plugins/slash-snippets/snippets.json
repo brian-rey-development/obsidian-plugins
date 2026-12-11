@@ -1,0 +1,72 @@
+[
+  {
+    "trigger": "fig",
+    "label": "Centered diagram embed",
+    "body": "![[{{cursor}}.fig.svg|400]]"
+  },
+  {
+    "trigger": "img",
+    "label": "Image with src",
+    "body": "<img src=\"{{cursor}}\" alt=\"\" width=\"100%\" />"
+  },
+  {
+    "trigger": "img-black",
+    "label": "Image with black background",
+    "body": "<img style=\"background: black;\" src=\"{{cursor}}\" alt=\"\" width=\"100%\" />"
+  },
+  {
+    "trigger": "figure",
+    "label": "Image with caption",
+    "body": "<figure>\n  <img src=\"{{cursor}}\" alt=\"\" width=\"100%\" />\n  <figcaption></figcaption>\n</figure>\n"
+  },
+  {
+    "trigger": "diagram",
+    "label": "SVG diagram, two boxes",
+    "body": "<svg viewBox=\"0 0 340 80\" width=\"100%\" style=\"background:#ffffff\" xmlns=\"http://www.w3.org/2000/svg\">\n  <rect x=\"20\" y=\"20\" width=\"120\" height=\"40\" rx=\"6\" fill=\"#f1f5f9\" stroke=\"#64748b\"/>\n  <text x=\"80\" y=\"45\" text-anchor=\"middle\" font-size=\"13\" fill=\"#0f172a\">{{cursor}}Start</text>\n  <rect x=\"200\" y=\"20\" width=\"120\" height=\"40\" rx=\"6\" fill=\"#f1f5f9\" stroke=\"#64748b\"/>\n  <text x=\"260\" y=\"45\" text-anchor=\"middle\" font-size=\"13\" fill=\"#0f172a\">End</text>\n  <path d=\"M140 40 H198 M190 34 L198 40 L190 46\" fill=\"none\" stroke=\"#64748b\" stroke-width=\"1.5\"/>\n</svg>\n"
+  },
+  {
+    "trigger": "mermaid",
+    "label": "Mermaid flowchart",
+    "body": "```mermaid\nflowchart LR\n  A[{{cursor}}Start] --> B[End]\n```\n"
+  },
+  {
+    "trigger": "table",
+    "label": "HTML table",
+    "body": "<table>\n  <tr><th>{{cursor}}</th><th></th></tr>\n  <tr><td></td><td></td></tr>\n</table>\n"
+  },
+  {
+    "trigger": "cols",
+    "label": "Two columns",
+    "body": "<div style=\"display:flex; gap:1rem\">\n  <div style=\"flex:1\">{{cursor}}</div>\n  <div style=\"flex:1\"></div>\n</div>\n"
+  },
+  {
+    "trigger": "details",
+    "label": "Collapsible section",
+    "body": "<details>\n  <summary>{{cursor}}</summary>\n  <p></p>\n</details>\n"
+  },
+  {
+    "trigger": "video",
+    "label": "Video with src",
+    "body": "<video src=\"{{cursor}}\" controls width=\"100%\"></video>"
+  },
+  {
+    "trigger": "iframe",
+    "label": "Embedded page",
+    "body": "<iframe src=\"{{cursor}}\" width=\"100%\" height=\"400\"></iframe>"
+  },
+  {
+    "trigger": "center",
+    "label": "Centered block",
+    "body": "<div style=\"text-align:center\">{{cursor}}</div>"
+  },
+  {
+    "trigger": "link",
+    "label": "Link",
+    "body": "<a href=\"{{cursor}}\"></a>"
+  },
+  {
+    "trigger": "kbd",
+    "label": "Keyboard key",
+    "body": "<kbd>{{cursor}}</kbd>"
+  }
+]

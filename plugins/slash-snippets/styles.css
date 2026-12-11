@@ -1,0 +1,17 @@
+/* Pasted figures are drawn in dark ink, so dark mode inverts them */
+.theme-dark img[src*=".fig.svg"] {
+  filter: invert(0.9) hue-rotate(180deg);
+}
+
+.internal-embed[src*=".fig.svg"] {
+  display: block !important;
+  width: fit-content;
+  max-width: 100%;
+  margin-inline: auto !important;
+  text-align: center;
+}
+
+img[src*=".fig.svg"] {
+  display: block;
+  margin-inline: auto;
+}
