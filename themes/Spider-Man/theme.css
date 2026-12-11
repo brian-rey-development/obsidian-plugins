@@ -19,15 +19,15 @@ body {
 
   --inline-title-font: var(--spider-display);
   --inline-title-size: 2.9em;
-  --inline-title-weight: 800;
+  --inline-title-weight: 700;
   --inline-title-color: var(--spider-heading);
   --h1-font: var(--spider-display);
   --h1-size: 2.3em;
-  --h1-weight: 800;
+  --h1-weight: 700;
   --h1-color: var(--spider-heading);
   --h2-font: var(--spider-display);
   --h2-size: 1.8em;
-  --h2-weight: 800;
+  --h2-weight: 700;
   --h2-color: var(--spider-heading);
   --h3-font: var(--spider-display);
   --h3-size: 1.4em;
@@ -36,7 +36,7 @@ body {
   --h4-size: 1.08em;
   --h4-color: var(--text-accent);
   --bold-color: var(--spider-bold);
-  --bold-weight: 750;
+  --bold-weight: 650;
 
   --blockquote-border-thickness: 0px;
   --blockquote-background-color: var(--spider-blue-tint);
@@ -306,13 +306,6 @@ mark,
   color: inherit;
 }
 
-.markdown-rendered mark strong,
-.cm-s-obsidian span.cm-highlight.cm-strong {
-  color: var(--spider-heading);
-  font-weight: 850;
-  text-decoration: underline 2px var(--interactive-accent);
-  text-underline-offset: 3px;
-}
 
 .markdown-rendered pre,
 .markdown-source-view.mod-cm6 .HyperMD-codeblock-begin {
@@ -428,6 +421,37 @@ body .mod-left-split .workspace-sidedock-vault-profile .workspace-drawer-vault-n
 body .mod-left-split .workspace-sidedock-vault-profile .workspace-drawer-vault-switcher,
 body .mod-left-split .workspace-sidedock-vault-profile .clickable-icon {
   color: #f2f6ff;
+}
+
+/* ---------- Tab bar ---------- */
+
+/* The active tab keeps the note's color, so it joins the page below it */
+.workspace-split.mod-root {
+  --tab-container-background: var(--spider-side);
+  --tab-background-active: var(--background-primary);
+  --tab-text-color: #b9c9ee;
+  --tab-text-color-focused: #e6edff;
+  --tab-text-color-focused-active: var(--text-normal);
+  --tab-text-color-active: var(--text-normal);
+  --tab-divider-color: rgba(255, 255, 255, 0.16);
+}
+
+.workspace-split.mod-root .workspace-tab-header-container,
+.workspace-split.mod-right-split .workspace-tab-header-container {
+  --tab-container-background: var(--spider-side);
+  background-color: var(--spider-side);
+  --icon-color: #cbd8f5;
+  --icon-color-hover: #ffffff;
+  --background-modifier-hover: rgba(255, 255, 255, 0.14);
+  border-color: transparent;
+}
+
+.workspace-tab-header-container .sidebar-toggle-button.mod-right {
+  background-color: transparent !important;
+}
+
+.workspace-tab-header-container .sidebar-toggle-button.mod-right .clickable-icon {
+  color: #cbd8f5;
 }
 
 /* ---------- File tree ---------- */
@@ -547,6 +571,359 @@ body.mod-macos.is-hidden-frameless:not(.is-fullscreen) .workspace-ribbon.side-do
   }
 }
 
+/* ---------- Comic ---------- */
+
+/* Only callouts get the comic panel, so the rest of the note stays quiet */
+body {
+  --comic-border: 1.5px solid var(--comic-ink);
+  --comic-shadow: 3px 3px 0 var(--comic-shade);
+  --comic-radius: 4px;
+}
+
+.theme-light {
+  --comic-ink: #101a33;
+  --comic-shade: #101a33;
+  --comic-paper: #ffffff;
+  --comic-yellow: #ffd93b;
+}
+
+.theme-dark {
+  --comic-ink: #d8d0e2;
+  --comic-shade: #b20f26;
+  --comic-paper: #141118;
+  --comic-yellow: #ffd93b;
+}
+
+/* ----- Callouts: a panel with a narrator tag ----- */
+
+.callout {
+  --callout-color: var(--color-blue);
+  --comic-tag: var(--callout-color);
+  --comic-tag-text: #ffffff;
+  position: relative;
+  overflow: visible;
+  margin: 2em 5px 1.6em 0;
+  padding: 1.25em 1.1em 0.8em;
+  border: var(--comic-border);
+  border-radius: var(--comic-radius);
+  box-shadow: var(--comic-shadow);
+  background: var(--comic-paper);
+  mix-blend-mode: normal;
+}
+
+.theme-dark .callout {
+  --comic-tag-text: #100d14;
+  box-shadow: 3px 3px 0 var(--comic-tag);
+}
+
+.callout .callout-icon {
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+  position: absolute;
+  top: -0.95em;
+  left: 0.8em;
+  padding: 0.05em 0.7em;
+  rotate: -2deg;
+  border: var(--comic-border);
+  border-radius: 2px;
+  background: var(--comic-tag);
+  color: var(--comic-tag-text);
+  font-family: var(--spider-display);
+  font-size: 0.95em;
+  font-weight: 800;
+  font-style: italic;
+  letter-spacing: 0.06em;
+  line-height: 1.5;
+  text-transform: uppercase;
+}
+
+.callout .callout-icon::after {
+  content: var(--comic-label, none);
+}
+
+.callout .callout-icon .svg-icon {
+  width: 1.05em;
+  height: 1.5em;
+  color: inherit;
+  stroke-width: 2.75px;
+}
+
+.callout .callout-title {
+  position: static;
+  padding: 0;
+  background: transparent;
+  color: var(--text-normal);
+}
+
+.callout .callout-title strong {
+  color: inherit;
+}
+
+.callout .callout-title-inner {
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+.callout .callout-content {
+  padding: 0;
+  background: transparent;
+}
+
+.callout[data-callout="check"],
+.callout[data-callout="success"],
+.callout[data-callout="done"] {
+  --callout-color: var(--color-green);
+  --comic-label: "Correct";
+}
+
+.callout[data-callout="warning"] {
+  --callout-color: var(--color-orange);
+  --comic-tag: var(--comic-yellow);
+  --comic-label: "Warning";
+}
+
+.theme-light .callout[data-callout="warning"],
+.theme-dark .callout[data-callout="warning"] {
+  --comic-tag-text: #100d14;
+}
+
+.callout[data-callout="info"] {
+  --comic-label: "Info";
+}
+
+.callout[data-callout="exercise"] {
+  --callout-color: var(--text-accent);
+  --callout-icon: lucide-pencil;
+  --comic-label: "Exercise";
+}
+
+.callout[data-callout="answer"] {
+  --callout-color: var(--color-purple);
+  --callout-icon: lucide-eye;
+  --comic-label: "Answer";
+}
+
+.callout[data-callout="answer"] .callout-title {
+  cursor: pointer;
+}
+
+/* ----- Study types ----- */
+
+.callout[data-callout="idea"] {
+  --callout-color: var(--color-yellow);
+  --callout-icon: lucide-lightbulb;
+  --comic-label: "Idea";
+}
+
+.callout[data-callout="definition"] {
+  --callout-color: var(--color-cyan);
+  --callout-icon: lucide-book-open;
+  --comic-label: "Definition";
+}
+
+.callout[data-callout="formula"] {
+  --callout-color: var(--color-blue);
+  --callout-icon: lucide-sigma;
+  --comic-label: "Formula";
+}
+
+.callout[data-callout="example"] {
+  --callout-color: var(--color-pink);
+  --callout-icon: lucide-flask-conical;
+  --comic-label: "Example";
+}
+
+.callout[data-callout="question"],
+.callout[data-callout="help"],
+.callout[data-callout="faq"] {
+  --callout-color: var(--color-orange);
+  --callout-icon: lucide-help-circle;
+  --comic-label: "Question";
+}
+
+.callout[data-callout="mistake"],
+.callout[data-callout="failure"],
+.callout[data-callout="fail"] {
+  --callout-color: var(--color-red);
+  --callout-icon: lucide-x;
+  --comic-label: "Mistake";
+}
+
+.callout[data-callout="summary"],
+.callout[data-callout="abstract"],
+.callout[data-callout="tldr"] {
+  --callout-color: var(--color-green);
+  --callout-icon: lucide-list;
+  --comic-label: "Summary";
+}
+
+.callout[data-callout="tip"],
+.callout[data-callout="hint"] {
+  --callout-color: var(--color-cyan);
+  --callout-icon: lucide-flame;
+  --comic-label: "Tip";
+}
+
+.callout[data-callout="idea"] {
+  --comic-tag: var(--comic-yellow);
+}
+
+.theme-light .callout[data-callout="idea"],
+.theme-dark .callout[data-callout="idea"] {
+  --comic-tag-text: #100d14;
+}
+
+/* ----- Obsidian's other types ----- */
+
+.callout[data-callout="danger"] {
+  --callout-color: var(--color-red);
+  --comic-label: "Danger";
+}
+
+.callout[data-callout="error"] {
+  --callout-color: var(--color-red);
+  --comic-label: "Error";
+}
+
+.callout[data-callout="bug"] {
+  --callout-color: var(--color-red);
+  --comic-label: "Bug";
+}
+
+.callout[data-callout="missing"] {
+  --callout-color: var(--color-red);
+  --comic-label: "Missing";
+}
+
+.callout[data-callout="note"] {
+  --callout-color: var(--color-blue);
+  --comic-label: "Note";
+}
+
+.callout[data-callout="todo"] {
+  --callout-color: var(--color-blue);
+  --comic-label: "To do";
+}
+
+.callout[data-callout="important"] {
+  --callout-color: var(--color-cyan);
+  --comic-label: "Important";
+}
+
+.callout[data-callout="quote"],
+.callout[data-callout="cite"] {
+  --callout-color: var(--color-purple);
+  --comic-label: "Quote";
+}
+
+.callout[data-callout="caution"],
+.callout[data-callout="attention"] {
+  --callout-color: var(--color-orange);
+  --comic-label: "Warning";
+  --comic-tag: var(--comic-yellow);
+}
+
+.theme-light .callout:is([data-callout="caution"], [data-callout="attention"]),
+.theme-dark .callout:is([data-callout="caution"], [data-callout="attention"]) {
+  --comic-tag-text: #100d14;
+}
+
+/* The editor clips embedded blocks, which would cut the tag and the shadow */
+.markdown-source-view.mod-cm6 .cm-embed-block.cm-callout {
+  overflow: visible !important;
+  contain: none !important;
+  padding-block: 1.1em 0.6em;
+}
+
+.markdown-source-view.mod-cm6 .cm-embed-block.cm-callout > .callout {
+  margin: 0 5px 0 0;
+}
+
+/* The editor outlines a hovered block, which reads as a second border */
+.markdown-source-view.mod-cm6 .cm-embed-block.cm-callout:hover {
+  box-shadow: none;
+}
+
+.markdown-source-view.mod-cm6 .cm-embed-block.cm-callout > .embed-actions {
+  top: 1.5em;
+  right: 0.8em;
+}
+
+/* A formula typed after text on the same line leaves a line of space below it, so it gets the same above */
+.markdown-source-view.mod-cm6 .cm-line > .math.math-block {
+  margin-top: calc(var(--font-text-size) * var(--line-height-normal));
+}
+
+/* Properties sit close to the first paragraph */
+.metadata-container {
+  margin-bottom: 14px;
+}
+
+.metadata-container.is-collapsed {
+  margin-bottom: 0;
+}
+
+/* ----- Formulas and tables ----- */
+
+.markdown-rendered .math-block {
+  overflow: auto hidden;
+}
+
+.markdown-rendered th {
+  font-family: var(--spider-display);
+  font-weight: 800;
+  font-style: italic;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.markdown-rendered mark,
+.cm-s-obsidian span.cm-highlight {
+  padding: 0;
+  border-radius: 0;
+  background: var(--comic-yellow);
+  color: #100d14;
+  box-decoration-break: clone;
+}
+
+.markdown-rendered mark strong,
+.cm-s-obsidian span.cm-highlight.cm-strong,
+.cm-s-obsidian span.cm-highlight .cm-strong {
+  color: #100d14;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.cm-s-obsidian span.cm-highlight.cm-strong {
+  background: var(--comic-yellow);
+}
+
+/* ----- Graph and phone ----- */
+
+body {
+  --graph-node: var(--spider-blue);
+  --graph-node-focused: var(--interactive-accent);
+  --graph-node-unresolved: var(--text-faint);
+}
+
+.is-phone {
+  --comic-shadow: 3px 3px 0 var(--comic-shade);
+  --inline-title-size: 2.2em;
+  --h1-size: 1.8em;
+  --h2-size: 1.5em;
+}
+
+.is-phone .workspace-leaf-content[data-type="markdown"] .view-content {
+  background-size: 120px;
+}
+
+@media print {
+  body {
+    --comic-shadow: none;
+  }
+}
+
 /* ---------- Artwork ---------- */
 
 body {
@@ -562,3 +939,20 @@ body {
   --spider-web: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22300%22%20height%3D%22300%22%20viewBox%3D%220%200%20300%20300%22%3E%3Cpath%20d%3D%22M300%200L5.0%200.0M300%200L19.4%2091.2M300%200L61.3%20173.4M300%200L126.6%20238.7M300%200L208.8%20280.6M300%200L300.0%20295.0M262.0%200.0Q269.2%204.9%20263.9%2011.7Q272.2%2014.1%20269.3%2022.3Q278.0%2022.0%20277.7%2030.7Q285.9%2027.8%20288.3%2036.1Q295.1%2030.8%20300.0%2038.0M228.0%200.0Q241.7%209.2%20231.5%2022.2Q247.4%2026.8%20241.8%2042.3Q258.3%2041.7%20257.7%2058.2Q273.2%2052.6%20277.8%2068.5Q290.8%2058.3%20300.0%2072.0M188.0%200.0Q209.3%2014.4%20193.5%2034.6Q218.2%2041.7%20209.4%2065.8Q235.1%2064.9%20234.2%2090.6Q258.3%2081.8%20265.4%20106.5Q285.6%2090.7%20300.0%20112.0M140.0%200.0Q170.4%2020.5%20147.8%2049.4Q183.1%2059.6%20170.6%2094.0Q207.2%2092.8%20206.0%20129.4Q240.4%20116.9%20250.6%20152.2Q279.5%20129.6%20300.0%20160.0M85.0%200.0Q125.9%2027.6%2095.5%2066.4Q142.9%2080.0%20126.1%20126.4Q175.3%20124.7%20173.6%20173.9Q220.0%20157.1%20233.6%20204.5Q272.4%20174.1%20300.0%20215.0M20.0%200.0Q73.2%2035.9%2033.7%2086.5Q95.4%20104.2%2073.5%20164.6Q137.6%20162.4%20135.4%20226.5Q195.8%20204.6%20213.5%20266.3Q264.1%20226.8%20300.0%20280.0%22%20fill%3D%22none%22%20stroke%3D%22%23d9d2e6%22%20stroke-opacity%3D%220.5%22%20stroke-width%3D%221.4%22/%3E%3C/svg%3E");
 }
 
+
+/* Images are centered by default */
+.markdown-rendered .image-embed,
+.markdown-source-view.mod-cm6 .image-embed {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  margin-inline: auto !important;
+}
+
+.image-embed img,
+.cm-html-embed img,
+.markdown-rendered p > img:only-child,
+.markdown-rendered .el-img > img {
+  display: block;
+  margin-inline: auto;
+}
