@@ -1,0 +1,5 @@
+.autolink-list { max-height: 55vh; margin-bottom: 1em; overflow-y: auto; }
+.autolink-row { display: flex; align-items: flex-start; gap: 0.7em; padding: 0.5em 0; border-bottom: 1px solid var(--background-modifier-border); cursor: pointer; }
+.autolink-row input { margin-top: 0.35em; }
+.autolink-target { color: var(--text-faint); font-family: var(--font-monospace); font-size: 0.8em; }
+.autolink-snippet { color: var(--text-muted); font-size: 0.88em; }

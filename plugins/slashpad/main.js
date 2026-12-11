@@ -131,7 +131,7 @@ module.exports = class SlashSnippets extends Plugin {
       const path = `${this.manifest.dir}/snippets.json`;
       this.snippets = JSON.parse(await this.app.vault.adapter.read(path));
     } catch (error) {
-      new Notice(`Slash Snippets: invalid snippets.json (${error.message})`);
+      new Notice(`Slashpad: invalid snippets.json (${error.message})`);
     }
   }
 
@@ -151,7 +151,7 @@ module.exports = class SlashSnippets extends Plugin {
       const file = await this.app.vault.create(`${FIGURE_FOLDER}/${name}`, figure);
       editor.replaceSelection(`!${this.app.fileManager.generateMarkdownLink(file, notePath)}\n`);
     } catch (error) {
-      new Notice(`Slash Snippets: could not save the SVG (${error.message})`);
+      new Notice(`Slashpad: could not save the SVG (${error.message})`);
     }
   }
 
@@ -171,7 +171,7 @@ module.exports = class SlashSnippets extends Plugin {
       await this.ensureFolder(folder);
       await this.app.fileManager.renameFile(file, `${folder}/${file.name}`);
     } catch (error) {
-      new Notice(`Slash Snippets: could not move ${file.name} (${error.message})`);
+      new Notice(`Slashpad: could not move ${file.name} (${error.message})`);
     }
   }
 

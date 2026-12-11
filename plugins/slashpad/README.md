@@ -1,4 +1,4 @@
-# Slash Snippets
+# Slashpad
 
 Type `/` in a note, pick a snippet and press Enter. It also saves pasted SVG code as a file and keeps your attachments in folders.
 
@@ -20,6 +20,10 @@ Type `/` in a note, pick a snippet and press Enter. It also saves pasted SVG cod
 | `/center` | Centered block |
 | `/link` | HTML link |
 | `/kbd` | Keyboard key |
+| `/exercise` | Numeric exercise block for Exercise Blocks |
+| `/exercise-choice` | Multiple choice exercise block |
+| `/exercise-formula` | Formula exercise block |
+| `/idea`, `/definition`, `/formula`, `/example`, `/question`, `/mistake`, `/summary`, `/tip` | Callout of that type |
 
 To add your own, edit `snippets.json` in the installed plugin folder and run **Reload snippets** from the command palette. `{{cursor}}` marks where the cursor goes. Copying the plugin again overwrites this file, so keep a copy of your changes.
 
@@ -45,4 +49,4 @@ The folder names are constants at the top of `main.js`.
 
 ## Install
 
-Copy this folder to `.obsidian/plugins/slash-snippets` in your vault. Then enable **Slash Snippets** in **Settings → Community plugins**.
+Copy this folder to `.obsidian/plugins/slashpad` in your vault. Then enable **Slashpad** in **Settings → Community plugins**.

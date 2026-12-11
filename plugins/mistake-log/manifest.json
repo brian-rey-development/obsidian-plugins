@@ -1,0 +1,9 @@
+{
+  "id": "mistake-log",
+  "name": "Mistake Log",
+  "version": "0.1.0",
+  "minAppVersion": "1.4.0",
+  "description": "Collects the exercises you got wrong and your mistake callouts in one note.",
+  "author": "Brian",
+  "isDesktopOnly": false
+}

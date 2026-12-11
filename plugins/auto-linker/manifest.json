@@ -1,0 +1,9 @@
+{
+  "id": "auto-linker",
+  "name": "Auto Linker",
+  "version": "0.1.0",
+  "minAppVersion": "1.4.0",
+  "description": "Suggests links to your other notes while you type, and finds unlinked mentions in a note.",
+  "author": "Brian",
+  "isDesktopOnly": false
+}

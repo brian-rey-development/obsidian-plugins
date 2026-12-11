@@ -1,0 +1,45 @@
+.recall-modal {
+  --recall-color: var(--color-purple);
+  width: min(620px, 92vw);
+  padding: 0;
+  overflow: hidden;
+  border: 2px solid var(--recall-color);
+}
+
+.recall-modal .modal-content { padding: 0; }
+.recall-modal .modal-close-button { z-index: 2; }
+.recall-modal:has(.recall-definition) { --recall-color: var(--color-cyan); }
+.recall-modal:has(.recall-formula) { --recall-color: var(--color-orange); }
+
+.recall-head {
+  display: flex;
+  align-items: center;
+  gap: 0.8em;
+  padding: 0.9em 3em 0.9em 1em;
+  border-bottom: 1px solid rgb(from var(--recall-color) r g b / 0.35);
+  background: rgb(from var(--recall-color) r g b / 0.14);
+}
+
+.recall-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.4em;
+  height: 2.4em;
+  border-radius: var(--radius-m);
+  background: var(--recall-color);
+  color: var(--background-primary);
+  font-weight: 700;
+}
+
+.recall-title { font-weight: 650; }
+.recall-sub { color: var(--text-muted); font-family: var(--font-monospace); font-size: 0.82em; }
+.recall-body { padding: 1.2em 1.2em 1.2em; }
+.recall-front { font-size: 1.15em; font-weight: 600; }
+.recall-answer { margin-top: 1em; padding-top: 0.8em; border-top: 1px dashed var(--background-modifier-border); }
+.recall-actions { display: flex; gap: 0.5em; margin-top: 1.1em; }
+.recall-rate { display: flex; flex: 1; flex-direction: column; align-items: center; gap: 0.15em; height: auto; padding: 0.5em 0.4em; }
+.recall-interval { color: var(--text-muted); font-family: var(--font-monospace); font-size: 0.8em; }
+.recall-rate-1 { border-color: var(--color-red); }
+.recall-rate-3 { border-color: var(--color-green); }
+.recall-done { padding: 2em; text-align: center; }

@@ -1,0 +1,9 @@
+{
+  "id": "exercise-blocks",
+  "name": "Exercise Blocks",
+  "version": "0.1.0",
+  "minAppVersion": "1.4.0",
+  "description": "Answer exercises inside your notes. Supports multiple choice, numbers, text and formulas.",
+  "author": "Brian",
+  "isDesktopOnly": false
+}

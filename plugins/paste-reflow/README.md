@@ -15,6 +15,10 @@ Headings, lists, quotes and tables keep their own lines. Text with a code block 
 
 It works in notes and in canvas cards.
 
+## Preview
+
+When the plugin joins three or more lines, it shows the original and the reflowed text side by side. Press Enter to paste the reflowed text, or choose to paste the original. The setting **Preview before pasting** has three values: `off`, `large` (the default) and `always`.
+
 ## Commands
 
 | Command | What it does |

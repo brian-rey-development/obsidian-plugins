@@ -1,0 +1,9 @@
+{
+  "id": "callout-recall",
+  "name": "Callout Recall",
+  "version": "0.1.0",
+  "minAppVersion": "1.4.0",
+  "description": "Spaced repetition for your question, definition and formula callouts, scheduled with FSRS.",
+  "author": "Brian",
+  "isDesktopOnly": false
+}

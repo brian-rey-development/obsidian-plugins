@@ -68,5 +68,60 @@
     "trigger": "kbd",
     "label": "Keyboard key",
     "body": "<kbd>{{cursor}}</kbd>"
+  },
+  {
+    "trigger": "exercise",
+    "label": "Numeric exercise block",
+    "body": "```exercise\ntitle: {{cursor}}\ntype: numeric\nquestion: \nanswer: \nunit: \nexplain: \n```\n"
+  },
+  {
+    "trigger": "exercise-choice",
+    "label": "Multiple choice exercise block",
+    "body": "```exercise\ntitle: {{cursor}}\ntype: choice\nquestion: \noptions:\n  - \n  - \n  - \nanswer: \nexplain: \n```\n"
+  },
+  {
+    "trigger": "exercise-formula",
+    "label": "Formula exercise block",
+    "body": "```exercise\ntitle: {{cursor}}\ntype: formula\nquestion: \nanswer: \nexplain: \n```\n"
+  },
+  {
+    "trigger": "idea",
+    "label": "Idea callout",
+    "body": "> [!idea] {{cursor}}\n"
+  },
+  {
+    "trigger": "definition",
+    "label": "Definition callout",
+    "body": "> [!definition] {{cursor}}\n"
+  },
+  {
+    "trigger": "formula",
+    "label": "Formula callout",
+    "body": "> [!formula] {{cursor}}\n"
+  },
+  {
+    "trigger": "example",
+    "label": "Example callout",
+    "body": "> [!example] {{cursor}}\n"
+  },
+  {
+    "trigger": "question",
+    "label": "Question callout, reviewed by Callout Recall",
+    "body": "> [!question] {{cursor}}\n"
+  },
+  {
+    "trigger": "mistake",
+    "label": "Mistake callout",
+    "body": "> [!mistake] {{cursor}}\n"
+  },
+  {
+    "trigger": "summary",
+    "label": "Summary callout",
+    "body": "> [!summary] {{cursor}}\n"
+  },
+  {
+    "trigger": "tip",
+    "label": "Tip callout",
+    "body": "> [!tip] {{cursor}}\n"
   }
 ]

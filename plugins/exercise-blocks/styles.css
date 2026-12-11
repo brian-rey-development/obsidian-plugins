@@ -1,0 +1,92 @@
+.exb-card {
+  --exb-color: var(--color-purple);
+  margin: 1.2em 0;
+  overflow: hidden;
+  border: 2px solid var(--exb-color);
+  border-radius: var(--radius-l);
+  background: var(--background-primary);
+}
+
+.exb-card.exb-numeric { --exb-color: var(--color-blue); }
+.exb-card.exb-text { --exb-color: var(--color-green); }
+.exb-card.exb-formula { --exb-color: var(--color-orange); }
+.exb-card.exb-error { padding: 0.8em 1em; --exb-color: var(--color-red); color: var(--exb-color); }
+
+.exb-head {
+  display: flex;
+  align-items: center;
+  gap: 0.8em;
+  padding: 0.8em 1em;
+  border-bottom: 1px solid rgb(from var(--exb-color) r g b / 0.35);
+  background: rgb(from var(--exb-color) r g b / 0.14);
+}
+
+.exb-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.4em;
+  height: 2.4em;
+  border-radius: var(--radius-m);
+  background: var(--exb-color);
+  color: var(--background-primary);
+  font-weight: 700;
+}
+
+.exb-title { font-weight: 650; line-height: 1.3; }
+
+.exb-sub {
+  color: var(--text-muted);
+  font-family: var(--font-monospace);
+  font-size: 0.82em;
+}
+
+.exb-body { padding: 0.9em 1em 1em; }
+.exb-question > :first-child { margin-top: 0; }
+.exb-question > :last-child { margin-bottom: 0.6em; }
+.exb-input { display: flex; flex-direction: column; gap: 0.4em; margin-bottom: 0.7em; }
+
+.exb-field {
+  width: 100%;
+  font-family: var(--font-monospace);
+}
+
+.exb-option {
+  justify-content: flex-start;
+  height: auto;
+  padding: 0.45em 0.8em;
+  border: 1px solid var(--background-modifier-border);
+  box-shadow: none;
+  text-align: left;
+  white-space: normal;
+}
+
+.exb-option.is-selected {
+  border-color: var(--exb-color);
+  background: rgb(from var(--exb-color) r g b / 0.14);
+  font-weight: 600;
+}
+
+.exb-actions { display: flex; flex-wrap: wrap; gap: 0.5em; }
+.exb-secondary { background: transparent; box-shadow: none; color: var(--text-muted); }
+
+.exb-rows {
+  margin-top: 0.9em;
+  padding-top: 0.6em;
+  border-top: 1px solid var(--background-modifier-border);
+  font-family: var(--font-monospace);
+  font-size: 0.88em;
+}
+
+.exb-row { display: flex; justify-content: space-between; padding: 0.15em 0; }
+.exb-row-value { color: var(--text-muted); }
+
+.exb-message {
+  margin-top: 0.8em;
+  font-weight: 650;
+}
+
+.exb-message.is-good { color: var(--color-green); }
+.exb-message.is-bad { color: var(--color-red); }
+.exb-message.is-info { color: var(--text-normal); }
+.exb-explain { margin-top: 0.4em; color: var(--text-muted); }

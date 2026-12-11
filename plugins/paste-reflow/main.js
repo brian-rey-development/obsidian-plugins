@@ -1,4 +1,4 @@
-const { Plugin } = require("obsidian");
+const { Modal, Plugin, PluginSettingTab, Setting } = require("obsidian");
 
 const SENTENCE_END = /[.!?…]["'”’)\]]*$/;
 const BLOCK_START = /^(\s{2,}|\t|#{1,6}\s|[-*+]\s|\d+[.)]\s|>|\||```|\$\$|%%|!?\[\[|---+\s*$)/;
@@ -13,6 +13,10 @@ const TEXT_INPUT_SELECTOR = "input, textarea";
 const CODE_VIEW_SELECTOR = ".plain-code-view";
 const CARD_IFRAME_SELECTOR = "iframe.embed-iframe";
 const IFRAME_SCAN_MS = 250;
+const PREVIEW_MODES = { off: "Never", large: "When it joins 3 or more lines", always: "Always" };
+const DEFAULT_PREVIEW = "large";
+const LARGE_CHANGE_LINES = 3;
+const PREVIEW_CHARS = 2500;
 const MAX_WRAPPED_LINE = 120;
 const MIN_WRAPPED_LINES = 3;
 const WRAP_RATIO = 0.85;
@@ -134,11 +138,58 @@ function reflow(text) {
   return out.join("\n");
 }
 
+class PreviewModal extends Modal {
+  constructor(app, original, transformed, onChoose) {
+    super(app);
+    this.original = original;
+    this.transformed = transformed;
+    this.onChoose = onChoose;
+    this.chosen = null;
+    this.scope.register([], "Enter", () => this.choose(this.transformed));
+  }
+
+  onOpen() {
+    this.modalEl.addClass("paste-reflow-modal");
+    this.titleEl.setText("Paste preview");
+    const columns = this.contentEl.createDiv({ cls: "paste-reflow-columns" });
+    this.column(columns, "Original", this.original);
+    this.column(columns, "Reflowed", this.transformed);
+    const buttons = this.contentEl.createDiv({ cls: "paste-reflow-buttons" });
+    this.button(buttons, "Paste reflowed", this.transformed, "mod-cta");
+    this.button(buttons, "Paste original", this.original);
+    this.button(buttons, "Cancel", null);
+  }
+
+  column(parent, label, text) {
+    const box = parent.createDiv({ cls: "paste-reflow-column" });
+    box.createDiv({ cls: "paste-reflow-label", text: `${label} (${text.split("\n").length} lines)` });
+    const shown = text.length > PREVIEW_CHARS ? `${text.slice(0, PREVIEW_CHARS)}\n...` : text;
+    box.createEl("pre", { cls: "paste-reflow-text", text: shown });
+  }
+
+  button(parent, label, text, cls) {
+    const button = parent.createEl("button", { text: label, cls });
+    button.addEventListener("click", () => this.choose(text));
+  }
+
+  choose(text) {
+    this.chosen = text;
+    this.close();
+  }
+
+  onClose() {
+    this.contentEl.empty();
+    this.onChoose(this.chosen);
+  }
+}
+
 module.exports = class PasteReflow extends Plugin {
   replaying = false;
   hookedDocuments = new WeakSet();
 
-  onload() {
+  async onload() {
+    this.settings = { preview: DEFAULT_PREVIEW, ...(await this.loadData()) };
+    this.addSettingTab(new PasteReflowSettings(this.app, this));
     this.hookDocument(document);
     this.registerInterval(window.setInterval(() => this.hookCardIframes(), IFRAME_SCAN_MS));
     this.addCommand({
@@ -181,7 +232,21 @@ module.exports = class PasteReflow extends Plugin {
     if (transformed === text) return;
     event.preventDefault();
     event.stopImmediatePropagation();
-    this.replay(event.target, transformed);
+    const target = event.target;
+    if (!this.wantsPreview(text, transformed)) return this.replay(target, transformed);
+    new PreviewModal(this.app, text, transformed, (chosen) => this.finishPaste(target, chosen)).open();
+  }
+
+  wantsPreview(original, transformed) {
+    if (this.settings.preview === "always") return true;
+    if (this.settings.preview === "off") return false;
+    return original.split("\n").length - transformed.split("\n").length >= LARGE_CHANGE_LINES;
+  }
+
+  finishPaste(target, text) {
+    if (text === null) return;
+    target.focus();
+    this.replay(target, text);
   }
 
   replay(target, text) {
@@ -213,3 +278,26 @@ module.exports = class PasteReflow extends Plugin {
     else editor.setValue(fixed);
   }
 };
+
+class PasteReflowSettings extends PluginSettingTab {
+  constructor(app, plugin) {
+    super(app, plugin);
+    this.plugin = plugin;
+  }
+
+  display() {
+    this.containerEl.empty();
+    new Setting(this.containerEl)
+      .setName("Preview before pasting")
+      .setDesc("Shows the original and the reflowed text side by side, so a wrong guess never costs you text.")
+      .addDropdown((dropdown) =>
+        dropdown
+          .addOptions(PREVIEW_MODES)
+          .setValue(this.plugin.settings.preview)
+          .onChange(async (value) => {
+            this.plugin.settings.preview = value;
+            await this.plugin.saveData(this.plugin.settings);
+          })
+      );
+  }
+}

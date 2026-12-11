@@ -1,0 +1,5 @@
+.paste-reflow-modal { width: min(980px, 94vw); }
+.paste-reflow-columns { display: grid; grid-template-columns: 1fr 1fr; gap: 0.8em; }
+.paste-reflow-label { margin-bottom: 0.3em; color: var(--text-muted); font-size: 0.85em; }
+.paste-reflow-text { max-height: 50vh; margin: 0; padding: 0.7em; overflow: auto; border: 1px solid var(--background-modifier-border); border-radius: var(--radius-m); background: var(--background-secondary); font-size: 0.82em; white-space: pre-wrap; user-select: text; }
+.paste-reflow-buttons { display: flex; justify-content: flex-end; gap: 0.5em; margin-top: 1em; }
