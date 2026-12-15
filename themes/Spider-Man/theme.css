@@ -978,6 +978,66 @@ body {
   color: #100d14;
 }
 
+/* ----- Diagrams: same ink, paper and hard shadow as the callouts ----- */
+
+.mermaid,
+.cm-embed-block.cm-lang-mermaid .mermaid {
+  display: flex;
+  justify-content: center;
+}
+
+.cm-embed-block.cm-lang-mermaid {
+  border-color: transparent;
+  background: transparent;
+}
+
+svg.pele {
+  --pele-bg: var(--comic-paper);
+  --pele-fg: var(--text-normal);
+  --pele-muted: var(--text-muted);
+  --pele-line: var(--comic-ink);
+  --pele-surface: var(--comic-paper);
+  --pele-surface-alt: rgb(from var(--comic-yellow) r g b / 0.35);
+  --pele-border: var(--comic-ink);
+  --pele-accent: var(--spider-blue);
+  --pele-font: var(--font-interface);
+  --pele-font-mono: var(--font-monospace);
+  margin-inline: auto;
+}
+
+svg.pele .pele-node > :is(rect, path, polygon, ellipse, circle):first-child {
+  fill: var(--comic-paper);
+  stroke: var(--comic-ink);
+  stroke-width: 1.6;
+  filter: drop-shadow(3px 3px 0 var(--comic-shade));
+}
+
+svg.pele .pele-node text {
+  fill: var(--text-normal);
+  font-weight: 700;
+}
+
+svg.pele .pele-state-start :is(circle, ellipse, path),
+svg.pele .pele-state-end :is(circle, ellipse):last-child {
+  fill: var(--comic-ink) !important;
+  filter: none !important;
+}
+
+svg.pele .pele-edge > path:not(.pele-marker) {
+  stroke-width: 1.6;
+}
+
+svg.pele .pele-edge-label rect {
+  fill: var(--comic-paper);
+  stroke: var(--comic-ink);
+  stroke-width: 1;
+}
+
+svg.pele .pele-edge-label text {
+  font-size: 12px;
+  font-weight: 600;
+}
+
 /* ----- Graph and phone ----- */
 
 body {
