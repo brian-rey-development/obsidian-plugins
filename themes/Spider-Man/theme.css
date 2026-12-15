@@ -113,7 +113,7 @@ body {
   --spider-red-tint: rgba(200, 16, 46, 0.1);
   --spider-red-tint-strong: rgba(200, 16, 46, 0.21);
   --spider-blue-tint: rgba(24, 83, 181, 0.11);
-  --spider-selection: rgba(24, 83, 181, 0.2);
+  --spider-selection: rgba(255, 217, 59, 0.5);
 
   --color-red: #c8102e;
   --color-red-rgb: 200, 16, 46;
@@ -499,6 +499,12 @@ body .nav-files-container .nav-folder-children .nav-folder-children .nav-folder-
 
 body .nav-files-container .nav-folder-children .nav-folder-children .nav-folder-children .nav-folder-children .nav-folder-children .nav-folder-children .tree-item-self {
   --tree-cut: 101px;
+}
+
+/* The focus ring is clipped by the rule above and shows as a stray bracket */
+body .nav-files-container .tree-item-self.has-focus {
+  outline: none;
+  background-color: rgba(255, 255, 255, 0.12);
 }
 
 /* ---------- Ribbon ---------- */
