@@ -552,13 +552,12 @@ body.mod-macos.is-hidden-frameless:not(.is-fullscreen) .workspace-ribbon.side-do
   top: 44px;
 }
 
-body.mod-macos.is-hidden-frameless:not(.is-fullscreen) .workspace-ribbon.side-dock-ribbon.mod-primary {
+body.mod-macos.is-hidden-frameless:not(.is-fullscreen) .workspace-ribbon.side-dock-ribbon.mod-primary::before {
   background-color: var(--spider-side) !important;
 }
 
 body.mod-macos.is-hidden-frameless:not(.is-fullscreen) .workspace-ribbon.side-dock-ribbon.mod-primary .side-dock-actions {
   margin-top: 40px;
-  min-height: calc(100% - 40px);
 }
 
 /* ---------- Motion and print ---------- */
