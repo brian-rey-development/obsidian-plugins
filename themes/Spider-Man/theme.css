@@ -68,7 +68,7 @@ body {
   --nav-item-color-active: var(--spider-heading);
   --nav-item-background-hover: var(--spider-blue-tint);
 
-  --text-highlight-bg: var(--spider-red-tint-strong);
+  --text-highlight-bg: var(--color-red);
   --text-selection: var(--spider-selection);
 
   --callout-border-width: 1px;
@@ -113,7 +113,7 @@ body {
   --spider-red-tint: rgba(200, 16, 46, 0.1);
   --spider-red-tint-strong: rgba(200, 16, 46, 0.21);
   --spider-blue-tint: rgba(24, 83, 181, 0.11);
-  --spider-selection: rgba(255, 217, 59, 0.5);
+  --spider-selection: rgba(200, 16, 46, 0.28);
 
   --color-red: #c8102e;
   --color-red-rgb: 200, 16, 46;
@@ -180,7 +180,7 @@ body {
   --spider-red-tint: rgba(255, 40, 62, 0.15);
   --spider-red-tint-strong: rgba(255, 40, 62, 0.34);
   --spider-blue-tint: rgba(183, 155, 255, 0.1);
-  --spider-selection: rgba(183, 155, 255, 0.32);
+  --spider-selection: rgba(255, 86, 99, 0.4);
 
   --color-red: #ff5663;
   --color-red-rgb: 255, 86, 99;
@@ -893,21 +893,21 @@ body {
 .cm-s-obsidian span.cm-highlight {
   padding: 0;
   border-radius: 0;
-  background: var(--comic-yellow);
-  color: #100d14;
+  background: var(--color-red);
+  color: #fff;
   box-decoration-break: clone;
 }
 
 .markdown-rendered mark strong,
 .cm-s-obsidian span.cm-highlight.cm-strong,
 .cm-s-obsidian span.cm-highlight .cm-strong {
-  color: #100d14;
+  color: #fff;
   font-weight: 700;
   text-decoration: none;
 }
 
 .cm-s-obsidian span.cm-highlight.cm-strong {
-  background: var(--comic-yellow);
+  background: var(--color-red);
 }
 
 /* ----- Buttons: same ink, shadow and press as the callouts ----- */
