@@ -1,8 +1,8 @@
 {
   "id": "slashpad",
   "name": "Slashpad",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "minAppVersion": "1.0.0",
-  "description": "Type / to insert snippets, save pasted SVG as figures and sort attachments.",
+  "description": "Type / to insert snippets, turn pasted SVG into themed figures and sort attachments.",
   "author": "Brian"
 }
