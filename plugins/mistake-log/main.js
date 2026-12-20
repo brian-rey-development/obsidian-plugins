@@ -7,10 +7,45 @@ const END_MARK = "<!-- mistake-log:end -->";
 const MARKED_CALLOUT = /^>\s*\[!(?:mistake|failure|fail)\][+-]?[ \t]*(.*)$/gim;
 const SAVE_DELAY_MS = 800;
 const FIXED_LIMIT = 20;
-const DAY = new Intl.DateTimeFormat("en-CA");
+const DAY_FORMAT = new Intl.DateTimeFormat("en-CA");
+const TABLE_HEADER = ["| Exercise | Your answer | Expected | Tries | Last |", "|---|---|---|---|---|"];
+const EMPTY_OPEN = "Nothing open.";
+const EMPTY_MARKED = "None.";
+const EMPTY_FIXED = "None yet.";
+const NEW_NOTE_HEADER = "---\ntype: study-log\n---\n# Mistakes\n\n";
 
-const day = (time) => DAY.format(new Date(time));
+const day = (time) => DAY_FORMAT.format(new Date(time));
 const cell = (text) => String(text).replace(/\|/g, "\\|").replace(/\n/g, " ");
+const orPlaceholder = (lines, placeholder) => (lines.length ? lines : [placeholder]);
+
+const replaceBlock = (text, body) => {
+  const start = text.indexOf(START_MARK);
+  const end = text.indexOf(END_MARK);
+  if (start === -1 || end < start) return `${text.trimEnd()}\n\n${body}\n`;
+  return text.slice(0, start) + body + text.slice(end + END_MARK.length);
+};
+
+const folderOf = (path) => path.split("/").slice(0, -1).join("/");
+
+class MistakeLogSettings extends PluginSettingTab {
+  constructor(app, plugin) {
+    super(app, plugin);
+    this.plugin = plugin;
+  }
+
+  display() {
+    this.containerEl.empty();
+    new Setting(this.containerEl)
+      .setName("Mistakes note")
+      .setDesc("The plugin only rewrites the part between its two markers.")
+      .addText((text) =>
+        text.setValue(this.plugin.data.notePath).onChange(async (value) => {
+          this.plugin.data.notePath = value.trim() || DEFAULT_NOTE;
+          await this.plugin.saveData(this.plugin.data);
+        })
+      );
+  }
+}
 
 module.exports = class MistakeLog extends Plugin {
   async onload() {
@@ -86,16 +121,25 @@ module.exports = class MistakeLog extends Plugin {
       });
   }
 
+  async markedLines(notePath) {
+    const marked = await this.collectMarked(notePath);
+    return marked.map(({ file, title }) => `- ${this.link(file, notePath, title || file.basename)}`);
+  }
+
+  fixedLines() {
+    return this.data.fixed.map((entry) => `- ${entry.title} (${day(entry.fixedAt)})`);
+  }
+
   async buildBody(notePath) {
     const open = this.openRows(notePath);
-    const marked = (await this.collectMarked(notePath)).map(({ file, title }) => `- ${this.link(file, notePath, title || file.basename)}`);
-    const fixed = this.data.fixed.map((entry) => `- ${entry.title} (${day(entry.fixedAt)})`);
-    const table = open.length ? ["| Exercise | Your answer | Expected | Tries | Last |", "|---|---|---|---|---|", ...open] : ["Nothing open."];
-    return [START_MARK, "## To review", "", ...table, "", "## Marked mistakes", "", ...(marked.length ? marked : ["None."]), "", "## Fixed", "", ...(fixed.length ? fixed : ["None yet."]), END_MARK].join("\n");
+    const table = open.length ? [...TABLE_HEADER, ...open] : [EMPTY_OPEN];
+    const marked = orPlaceholder(await this.markedLines(notePath), EMPTY_MARKED);
+    const fixed = orPlaceholder(this.fixedLines(), EMPTY_FIXED);
+    return [START_MARK, "## To review", "", ...table, "", "## Marked mistakes", "", ...marked, "", "## Fixed", "", ...fixed, END_MARK].join("\n");
   }
 
   async ensureFolder(path) {
-    const folder = path.split("/").slice(0, -1).join("/");
+    const folder = folderOf(path);
     if (folder && !this.app.vault.getAbstractFileByPath(folder)) await this.app.vault.createFolder(folder);
   }
 
@@ -105,17 +149,10 @@ module.exports = class MistakeLog extends Plugin {
     const file = this.app.vault.getAbstractFileByPath(notePath);
     if (!(file instanceof TFile)) {
       await this.ensureFolder(notePath);
-      await this.app.vault.create(notePath, `---\ntype: study-log\n---\n# Mistakes\n\n${body}\n`);
+      await this.app.vault.create(notePath, `${NEW_NOTE_HEADER}${body}\n`);
       return;
     }
-    await this.app.vault.process(file, (text) => this.replaceBlock(text, body));
-  }
-
-  replaceBlock(text, body) {
-    const start = text.indexOf(START_MARK);
-    const end = text.indexOf(END_MARK);
-    if (start === -1 || end < start) return `${text.trimEnd()}\n\n${body}\n`;
-    return text.slice(0, start) + body + text.slice(end + END_MARK.length);
+    await this.app.vault.process(file, (text) => replaceBlock(text, body));
   }
 
   async openNote() {
@@ -124,23 +161,3 @@ module.exports = class MistakeLog extends Plugin {
     if (file instanceof TFile) await this.app.workspace.getLeaf(true).openFile(file);
   }
 };
-
-class MistakeLogSettings extends PluginSettingTab {
-  constructor(app, plugin) {
-    super(app, plugin);
-    this.plugin = plugin;
-  }
-
-  display() {
-    this.containerEl.empty();
-    new Setting(this.containerEl)
-      .setName("Mistakes note")
-      .setDesc("The plugin only rewrites the part between its two markers.")
-      .addText((text) =>
-        text.setValue(this.plugin.data.notePath).onChange(async (value) => {
-          this.plugin.data.notePath = value.trim() || DEFAULT_NOTE;
-          await this.plugin.saveData(this.plugin.data);
-        })
-      );
-  }
-}
