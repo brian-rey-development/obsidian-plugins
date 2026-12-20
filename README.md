@@ -29,13 +29,54 @@ Download or clone this repository. Then run these commands from its folder with 
 ```sh
 VAULT="/path/to/vault"
 mkdir -p "$VAULT/.obsidian/plugins" "$VAULT/.obsidian/themes"
-cp -R plugins/* "$VAULT/.obsidian/plugins/"
+rsync -a --exclude src --exclude README.md plugins/ "$VAULT/.obsidian/plugins/"
 cp -R themes/* "$VAULT/.obsidian/themes/"
 ```
+
+The `main.js` files in the repository are already built, so you do not need Node to install.
 
 Then enable the plugins in **Settings → Community plugins** and pick the theme in **Settings → Appearance**.
 
 To add a snippet, edit `plugins/slashpad/snippets.json` in this repository and mark the cursor position with `{{cursor}}`. Then copy the files again and run **Reload snippets** from the command palette. The copy overwrites the snippets in your vault so always edit them in the repository.
+
+## Repository layout
+
+```
+.
+├── plugins/
+│   └── <plugin>/
+│       ├── manifest.json   Obsidian plugin id, name and version
+│       ├── main.js         generated bundle that Obsidian loads, do not edit
+│       ├── styles.css      plugin styles, when the plugin has any
+│       ├── README.md       what the plugin does and how its source is organized
+│       └── src/            the source, split into small modules
+│           ├── main.js     the plugin class that wires everything together
+│           ├── constants.js
+│           └── <topic>.js  one responsibility per file
+├── themes/Spider-Man/      the theme, in a single theme.css
+├── scripts/build.mjs       bundles each plugin's src/ into its main.js
+└── assets/                 images used by this README
+```
+
+## Development
+
+You need Node and [pnpm](https://pnpm.io). Edit the files in `src/`, then rebuild.
+
+```sh
+pnpm install
+pnpm build                  # all plugins
+pnpm build slashpad         # one plugin
+pnpm check                  # fails when a main.js is out of date
+```
+
+Commit the rebuilt `main.js` together with the source, because that is the file people copy into Obsidian. A `main.js` is never edited by hand.
+
+Each plugin follows the same rules.
+
+- `src/main.js` holds only the plugin class, which registers commands and events.
+- Constants live in `src/constants.js` and logic lives in modules with one responsibility.
+- Modules that do not need Obsidian do not import it, so plain Node can run them.
+- Functions stay short, and a comment appears only when it explains a non-obvious reason.
 
 ## License
 

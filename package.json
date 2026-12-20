@@ -1,0 +1,12 @@
+{
+  "name": "obsidian-plugins",
+  "private": true,
+  "description": "Obsidian plugins and the Spider-Man theme. Each plugin is written as modules in src/ and bundled into the main.js that Obsidian loads.",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "check": "node scripts/build.mjs --check"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0"
+  }
+}
