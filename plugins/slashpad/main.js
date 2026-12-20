@@ -37,6 +37,17 @@ const MAX_EMBED_WIDTH = 700;
 const EMBED_SCALE = 1.5;
 const NAME_LENGTH = 40;
 const NAMED_COLORS = { white: [255, 255, 255], black: [0, 0, 0] };
+const LUMA_WEIGHTS = [0.2126, 0.7152, 0.0722];
+const CHANNEL_MAX = 255;
+const GRID_LINE_OPACITY = ".22";
+const FRAME_OPACITY = ".5";
+const FRAME_RADIUS = 8;
+const BACKDROP_TOLERANCE = 0.02;
+const BACKDROP_ORIGIN_MAX = 1;
+const NON_CONTENT_TAGS = ["defs", "style", "title", "desc"];
+const FNV_OFFSET = 0x811c9dc5;
+const FNV_PRIME = 0x01000193;
+const HASH_LENGTH = 8;
 const UNSAFE_ELEMENTS = "script, foreignObject";
 const FONT_STACK = "system-ui, -apple-system, Segoe UI, Helvetica, Arial, sans-serif";
 
@@ -46,7 +57,7 @@ function decodeDataUri(uri) {
   try {
     if (!/;base64/i.test(uri.slice(0, comma))) return decodeURIComponent(body);
     return new TextDecoder().decode(Uint8Array.from(atob(body), (char) => char.charCodeAt(0)));
-  } catch (error) {
+  } catch {
     return null;
   }
 }
@@ -69,6 +80,10 @@ function findInlineSvgImages(text) {
   collect(HTML_SVG_IMAGE, (match) => match[2]);
   collect(BARE_SVG_URI, (match) => match[0]);
   return found.sort((a, b) => a.from - b.from);
+}
+
+function applySwaps(text, swaps) {
+  return swaps.reduceRight((out, { from, to, embed }) => out.slice(0, from) + embed + out.slice(to), text);
 }
 
 function extractSvg(text) {
@@ -96,17 +111,18 @@ function parseColor(value) {
 }
 
 function luminance([red, green, blue]) {
-  return (0.2126 * red + 0.7152 * green + 0.0722 * blue) / 255;
+  const [redWeight, greenWeight, blueWeight] = LUMA_WEIGHTS;
+  return (redWeight * red + greenWeight * green + blueWeight * blue) / CHANNEL_MAX;
 }
 
 function isNeutral(color) {
-  return (Math.max(...color) - Math.min(...color)) / 255 < NEUTRAL_SPREAD;
+  return (Math.max(...color) - Math.min(...color)) / CHANNEL_MAX < NEUTRAL_SPREAD;
 }
 
 function invertNeutral(value) {
   const color = parseColor(value);
   if (!color || !isNeutral(color)) return value;
-  return `rgb(${color.map((channel) => 255 - channel).join(",")})`;
+  return `rgb(${color.map((channel) => CHANNEL_MAX - channel).join(",")})`;
 }
 
 function mapColors(svg, convert) {
@@ -151,7 +167,7 @@ function gridPattern(doc) {
     height: GRID_SIZE,
     patternUnits: "userSpaceOnUse",
   });
-  const lines = { d: `M${GRID_SIZE} 0 H0 V${GRID_SIZE}`, fill: "none", stroke: GRID_COLOR, "stroke-opacity": ".22" };
+  const lines = { d: `M${GRID_SIZE} 0 H0 V${GRID_SIZE}`, fill: "none", stroke: GRID_COLOR, "stroke-opacity": GRID_LINE_OPACITY };
   pattern.appendChild(createSvgElement(doc, "path", lines));
   return pattern;
 }
@@ -175,22 +191,22 @@ function addGrid(doc, svg, box) {
   svg.setAttribute("viewBox", Object.values(area).join(" "));
   svg.setAttribute("width", area.width);
   svg.setAttribute("height", area.height);
-  const frame = { ...area, rx: 8, fill: `url(#${GRID_ID})`, stroke: GRID_COLOR, "stroke-opacity": ".5" };
+  const frame = { ...area, rx: FRAME_RADIUS, fill: `url(#${GRID_ID})`, stroke: GRID_COLOR, "stroke-opacity": FRAME_OPACITY };
   svg.prepend(gridPattern(doc), createSvgElement(doc, "rect", frame));
   return area.width;
 }
 
 function removeBackdrop(svg, box) {
   const [, , width, height] = box;
-  const first = [...svg.children].find((child) => !["defs", "style", "title", "desc"].includes(child.localName));
+  const first = [...svg.children].find((child) => !NON_CONTENT_TAGS.includes(child.localName));
   if (first?.localName !== "rect") return;
   const covers = (name, total) => {
     const value = first.getAttribute(name);
-    return value === null || Math.abs(Number.parseFloat(value) - total) <= total * 0.02 || /^100%$/.test(value);
+    return value === null || Math.abs(Number.parseFloat(value) - total) <= total * BACKDROP_TOLERANCE || /^100%$/.test(value);
   };
   const color = parseColor(first.getAttribute("fill") ?? "");
   const plain = color !== null && isNeutral(color);
-  const origin = ["x", "y"].every((name) => Number.parseFloat(first.getAttribute(name) ?? "0") <= 1);
+  const origin = ["x", "y"].every((name) => Number.parseFloat(first.getAttribute(name) ?? "0") <= BACKDROP_ORIGIN_MAX);
   if (plain && origin && covers("width", width) && covers("height", height)) first.remove();
 }
 
@@ -200,11 +216,11 @@ function slugify(text) {
 }
 
 function hashText(text) {
-  let hash = 0x811c9dc5;
+  let hash = FNV_OFFSET;
   for (let index = 0; index < text.length; index++) {
-    hash = Math.imul(hash ^ text.charCodeAt(index), 0x01000193) >>> 0;
+    hash = Math.imul(hash ^ text.charCodeAt(index), FNV_PRIME) >>> 0;
   }
-  return hash.toString(16).padStart(8, "0");
+  return hash.toString(16).padStart(HASH_LENGTH, "0");
 }
 
 function toFigure(source) {
@@ -223,6 +239,10 @@ function toFigure(source) {
   const width = addGrid(doc, svg, box);
   const embedWidth = Math.min(MAX_EMBED_WIDTH, Math.max(MIN_EMBED_WIDTH, Math.round(width * EMBED_SCALE)));
   return { markup: new XMLSerializer().serializeToString(doc), title, embedWidth };
+}
+
+function notifyConverted(count) {
+  new Notice(`Slashpad: converted ${count} inline SVG${count === 1 ? "" : "s"}`);
 }
 
 function targetFolder(file) {
@@ -274,6 +294,10 @@ module.exports = class SlashSnippets extends Plugin {
     this.registerEvent(this.app.workspace.on("editor-change", (editor, info) => this.scheduleConversion(editor, info)));
     // Before the layout is ready, "create" fires once for every file in the vault.
     this.app.workspace.onLayoutReady(() => this.watchNewAttachments());
+    this.registerCommands();
+  }
+
+  registerCommands() {
     this.addCommand({
       id: "reload",
       name: "Reload snippets",
@@ -284,7 +308,7 @@ module.exports = class SlashSnippets extends Plugin {
       name: "Convert inline SVG images in this note to figures",
       editorCallback: async (editor, view) => {
         const count = await this.convertEditor(editor, view.file?.path ?? "");
-        new Notice(`Slashpad: converted ${count} inline SVG${count === 1 ? "" : "s"}`);
+        notifyConverted(count);
       },
     });
     this.addCommand({
@@ -321,8 +345,7 @@ module.exports = class SlashSnippets extends Plugin {
 
   async pasteConverted(text, editor, notePath) {
     const swaps = await this.planSwaps(text, notePath);
-    const converted = swaps.reduceRight((out, { from, to, embed }) => out.slice(0, from) + embed + out.slice(to), text);
-    editor.replaceSelection(converted);
+    editor.replaceSelection(applySwaps(text, swaps));
   }
 
   async pasteFigures(sources, editor, notePath) {
@@ -389,7 +412,7 @@ module.exports = class SlashSnippets extends Plugin {
     if (!swaps.length) return 0;
     await this.app.vault.process(file, (current) => {
       if (current !== text) return current;
-      return swaps.reduceRight((out, { from, to, embed }) => out.slice(0, from) + embed + out.slice(to), text);
+      return applySwaps(text, swaps);
     });
     return swaps.length;
   }
@@ -397,7 +420,7 @@ module.exports = class SlashSnippets extends Plugin {
   async convertVault() {
     let converted = 0;
     for (const file of this.app.vault.getMarkdownFiles()) converted += await this.convertFile(file);
-    new Notice(`Slashpad: converted ${converted} inline SVG${converted === 1 ? "" : "s"}`);
+    notifyConverted(converted);
   }
 
   watchNewAttachments() {
