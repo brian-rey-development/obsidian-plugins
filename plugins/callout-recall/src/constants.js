@@ -1,0 +1,95 @@
+const CALLOUT = /^>\s*\[!(question|help|faq|definition|formula)\][+-]?[ \t]*(.*)$/i;
+const FENCE = /^\s*(```|~~~)/;
+const QUOTE_PREFIX = /^>\s?/;
+const NOTE_EXTENSION = /\.md$/;
+const TYPE_LABELS = { question: "question", help: "question", faq: "question", definition: "definition", formula: "formula" };
+const TYPE_ICONS = { question: "Q", definition: "D", formula: "ƒ" };
+
+const MINUTE_MS = 60000;
+const DAY_MS = 86400000;
+const MINUTES_PER_HOUR = 60;
+const MINUTES_PER_DAY = 1440;
+const DAYS_PER_MONTH = 30;
+const AGAIN_DELAY_MINUTES = 10;
+const SCAN_DELAY_MS = 4000;
+const DEFAULT_NEW_PER_DAY = 20;
+const HASH_SEED = 5381;
+const HASH_RADIX = 36;
+const DATE_LENGTH = 10;
+
+const GRADE_AGAIN = 1;
+const GRADE_HARD = 2;
+const GRADE_GOOD = 3;
+const GRADE_EASY = 4;
+const RATINGS = [
+  { grade: GRADE_AGAIN, label: "Again", key: "1" },
+  { grade: GRADE_HARD, label: "Hard", key: "2" },
+  { grade: GRADE_GOOD, label: "Good", key: "3" },
+  { grade: GRADE_EASY, label: "Easy", key: "4" },
+];
+
+const INITIAL_STABILITY = [0.4872, 1.4003, 3.7145, 13.8206];
+const [
+  INITIAL_DIFFICULTY,
+  DIFFICULTY_GRADE_STEP,
+  DIFFICULTY_SHIFT,
+  DIFFICULTY_REVERSION,
+  RECALL_GROWTH,
+  RECALL_STABILITY_DECAY,
+  RECALL_GAIN,
+  FORGET_SCALE,
+  FORGET_DIFFICULTY_EXPONENT,
+  FORGET_STABILITY_EXPONENT,
+  FORGET_RECALL_GAIN,
+  HARD_PENALTY,
+  EASY_BONUS,
+] = [5.1618, 1.2298, 0.8975, 0.031, 1.6474, 0.1367, 1.0461, 2.1072, 0.0793, 0.3246, 1.587, 0.2272, 2.8755];
+const DECAY = -0.5;
+const FACTOR = 19 / 81;
+const RETENTION = 0.9;
+const MIN_DIFFICULTY = 1;
+const MAX_DIFFICULTY = 10;
+
+module.exports = {
+  CALLOUT,
+  FENCE,
+  QUOTE_PREFIX,
+  NOTE_EXTENSION,
+  TYPE_LABELS,
+  TYPE_ICONS,
+  MINUTE_MS,
+  DAY_MS,
+  MINUTES_PER_HOUR,
+  MINUTES_PER_DAY,
+  DAYS_PER_MONTH,
+  AGAIN_DELAY_MINUTES,
+  SCAN_DELAY_MS,
+  DEFAULT_NEW_PER_DAY,
+  HASH_SEED,
+  HASH_RADIX,
+  DATE_LENGTH,
+  GRADE_AGAIN,
+  GRADE_HARD,
+  GRADE_GOOD,
+  GRADE_EASY,
+  RATINGS,
+  INITIAL_STABILITY,
+  INITIAL_DIFFICULTY,
+  DIFFICULTY_GRADE_STEP,
+  DIFFICULTY_SHIFT,
+  DIFFICULTY_REVERSION,
+  RECALL_GROWTH,
+  RECALL_STABILITY_DECAY,
+  RECALL_GAIN,
+  FORGET_SCALE,
+  FORGET_DIFFICULTY_EXPONENT,
+  FORGET_STABILITY_EXPONENT,
+  FORGET_RECALL_GAIN,
+  HARD_PENALTY,
+  EASY_BONUS,
+  DECAY,
+  FACTOR,
+  RETENTION,
+  MIN_DIFFICULTY,
+  MAX_DIFFICULTY,
+};
