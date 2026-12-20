@@ -1,7 +1,7 @@
 const { Modal, Notice, Plugin, Scope, TFolder, TextFileView } = require("obsidian");
 const { EditorState, Prec } = require("@codemirror/state");
-const view = require("@codemirror/view");
-const { Decoration, EditorView, ViewPlugin, keymap, lineNumbers } = view;
+const cmView = require("@codemirror/view");
+const { Decoration, EditorView, ViewPlugin, keymap, lineNumbers } = cmView;
 const commands = require("@codemirror/commands");
 const { defaultKeymap, history, historyKeymap, indentWithTab } = commands;
 const language = require("@codemirror/language");
@@ -9,6 +9,10 @@ const autocomplete = require("@codemirror/autocomplete");
 
 const VIEW_TYPE = "plain-code-file";
 const ICON = "file-code";
+const VIEW_CLASS = "plain-code-view";
+const NAME_INPUT_CLASS = "plain-code-name";
+const DEFAULT_TITLE = "Code";
+const COMMAND_ID = "new-file";
 const NEW_FILE_TITLE = "New file...";
 const NEW_FILE_ICON = "file-plus";
 const NEW_ITEMS_SECTION = "action-primary";
@@ -18,6 +22,10 @@ const BINARY_EXTENSIONS = new Set(
   "zip gz tar rar 7z dmg exe bin doc docx xls xlsx ppt pptx sqlite db pyc parquet".split(" ")
 );
 const DEFAULT_INDENT = "    ";
+const TAB_CHARACTER = "\t";
+const CRLF = "\r\n";
+const LF = "\n";
+const NULL_MODE = "null";
 const TAB_WIDTH = 4;
 const FIRST_INDENT = /^(\t| {2,})(?=\S)/m;
 const MODES = {
@@ -38,6 +46,8 @@ const MODES = {
 };
 
 const NO_COMPLETION_INSIDE = ["comment", "string"];
+const TOKEN_CLASS_PREFIX = "cm-";
+const TOKEN_NAME_SEPARATOR = /[ _]/;
 const TWO_OR_MORE_LETTERS = /\w{2,}/;
 const ONLY_TWO_OR_MORE_LETTERS = /^\w{2,}$/;
 const SNIPPETS = {
@@ -105,15 +115,21 @@ function detectIndent(text) {
 
 // Obsidian's StreamLanguage names nodes after the raw token and sets no highlight tags,
 // so the standard CodeMirror highlighters color nothing.
-function tokenDecorations(view) {
+function tokenClasses(typeName) {
+  return typeName
+    .split(TOKEN_NAME_SEPARATOR)
+    .map((token) => `${TOKEN_CLASS_PREFIX}${token}`)
+    .join(" ");
+}
+
+function tokenDecorations(editorView) {
   const marks = [];
-  for (const visible of view.visibleRanges) {
-    language.syntaxTree(view.state).iterate({
+  for (const visible of editorView.visibleRanges) {
+    language.syntaxTree(editorView.state).iterate({
       ...visible,
       enter: ({ type, from, to }) => {
         if (type.isTop || from === to) return;
-        const classes = type.name.split(/[ _]/).map((token) => `cm-${token}`);
-        marks.push(Decoration.mark({ class: classes.join(" ") }).range(from, to));
+        marks.push(Decoration.mark({ class: tokenClasses(type.name) }).range(from, to));
       },
     });
   }
@@ -122,8 +138,8 @@ function tokenDecorations(view) {
 
 const tokenColors = ViewPlugin.fromClass(
   class {
-    constructor(view) {
-      this.decorations = tokenDecorations(view);
+    constructor(editorView) {
+      this.decorations = tokenDecorations(editorView);
     }
 
     update(update) {
@@ -133,11 +149,8 @@ const tokenColors = ViewPlugin.fromClass(
   { decorations: (plugin) => plugin.decorations }
 );
 
-function highlighting(extension, indent) {
-  const cm5 = window.CodeMirror;
-  const columns = indent === "\t" ? TAB_WIDTH : indent.length;
-  const mode = cm5.getMode({ indentUnit: columns }, MODES[extension] ?? "null");
-  const parser = language.StreamLanguage.define({
+function streamParser(cm5, mode) {
+  return language.StreamLanguage.define({
     startState: () => cm5.startState(mode),
     copyState: (state) => cm5.copyState(mode, state),
     token: (stream, state) => mode.token(stream, state),
@@ -147,7 +160,56 @@ function highlighting(extension, indent) {
       return typeof columns === "number" ? columns : null;
     },
   });
+}
+
+function highlighting(extension, indent) {
+  const cm5 = window.CodeMirror;
+  const columns = indent === TAB_CHARACTER ? TAB_WIDTH : indent.length;
+  const mode = cm5.getMode({ indentUnit: columns }, MODES[extension] ?? NULL_MODE);
+  const parser = streamParser(cm5, mode);
   return [parser, tokenColors, commentTokens(mode), completions(mode.name, extension)];
+}
+
+function extensionOf(name) {
+  const dot = name.lastIndexOf(".");
+  return dot > 0 ? name.slice(dot + 1).toLowerCase() : "";
+}
+
+function nameProblem(name) {
+  if (FORBIDDEN_CHARACTERS.test(name)) return "A file name cannot contain / \\ or :";
+  if (name.startsWith(".")) return "Obsidian hides files that start with a dot";
+  const extension = extensionOf(name);
+  if (!extension) return `Add an extension, like ${NAME_EXAMPLE}`;
+  if (BINARY_EXTENSIONS.has(extension)) return `.${extension} files are not plain text`;
+  return null;
+}
+
+function documentExtensions(data, indent) {
+  return [
+    EditorState.lineSeparator.of(data.includes(CRLF) ? CRLF : LF),
+    EditorState.tabSize.of(TAB_WIDTH),
+    language.indentUnit.of(indent),
+  ];
+}
+
+function editingExtensions() {
+  return [
+    Prec.highest(keymap.of([{ key: "Enter", run: dismissFinishedWord }])),
+    language.indentOnInput(),
+    language.bracketMatching(),
+    lineNumbers(),
+    cmView.highlightActiveLine(),
+    cmView.highlightActiveLineGutter(),
+    history(),
+    autocomplete.closeBrackets(),
+    keymap.of([
+      { key: "Tab", run: autocomplete.acceptCompletion },
+      ...autocomplete.closeBracketsKeymap,
+      indentWithTab,
+      ...defaultKeymap,
+      ...historyKeymap,
+    ]),
+  ];
 }
 
 class CodeFileView extends TextFileView {
@@ -170,11 +232,11 @@ class CodeFileView extends TextFileView {
   }
 
   getDisplayText() {
-    return this.file?.name ?? "Code";
+    return this.file?.name ?? DEFAULT_TITLE;
   }
 
   async onOpen() {
-    this.contentEl.addClass("plain-code-view");
+    this.contentEl.addClass(VIEW_CLASS);
     this.editor = new EditorView({ parent: this.contentEl });
   }
 
@@ -200,43 +262,13 @@ class CodeFileView extends TextFileView {
     return EditorState.create({
       doc: data,
       extensions: [
-        Prec.highest(keymap.of([{ key: "Enter", run: dismissFinishedWord }])),
-        EditorState.lineSeparator.of(data.includes("\r\n") ? "\r\n" : "\n"),
-        EditorState.tabSize.of(TAB_WIDTH),
-        language.indentUnit.of(indent),
-        language.indentOnInput(),
-        language.bracketMatching(),
-        lineNumbers(),
-        view.highlightActiveLine(),
-        view.highlightActiveLineGutter(),
-        history(),
-        autocomplete.closeBrackets(),
-        keymap.of([
-          { key: "Tab", run: autocomplete.acceptCompletion },
-          ...autocomplete.closeBracketsKeymap,
-          indentWithTab,
-          ...defaultKeymap,
-          ...historyKeymap,
-        ]),
+        ...documentExtensions(data, indent),
+        ...editingExtensions(),
         highlighting(this.file.extension, indent),
         EditorView.updateListener.of((update) => update.docChanged && this.requestSave()),
       ],
     });
   }
-}
-
-function extensionOf(name) {
-  const dot = name.lastIndexOf(".");
-  return dot > 0 ? name.slice(dot + 1).toLowerCase() : "";
-}
-
-function nameProblem(name) {
-  if (FORBIDDEN_CHARACTERS.test(name)) return "A file name cannot contain / \\ or :";
-  if (name.startsWith(".")) return "Obsidian hides files that start with a dot";
-  const extension = extensionOf(name);
-  if (!extension) return `Add an extension, like ${NAME_EXAMPLE}`;
-  if (BINARY_EXTENSIONS.has(extension)) return `.${extension} files are not plain text`;
-  return null;
 }
 
 class NewFileModal extends Modal {
@@ -249,7 +281,7 @@ class NewFileModal extends Modal {
     this.titleEl.setText("New file");
     const input = this.contentEl.createEl("input", {
       type: "text",
-      cls: "plain-code-name",
+      cls: NAME_INPUT_CLASS,
       placeholder: `Name with extension, like ${NAME_EXAMPLE}`,
     });
     input.addEventListener("keydown", (event) => {
@@ -272,7 +304,7 @@ module.exports = class PlainCodeFiles extends Plugin {
     this.addedExtensions = (await this.loadData())?.extensions ?? [];
     [...Object.keys(MODES), ...this.addedExtensions].forEach((ext) => this.claimExtension(ext));
     this.addCommand({
-      id: "new-file",
+      id: COMMAND_ID,
       name: NEW_FILE_TITLE,
       callback: () => this.promptNewFile(this.activeFolder()),
     });
