@@ -2,75 +2,121 @@ const { Component, MarkdownRenderer, Modal, Notice, Plugin, PluginSettingTab, Se
 
 const CALLOUT = /^>\s*\[!(question|help|faq|definition|formula)\][+-]?[ \t]*(.*)$/i;
 const FENCE = /^\s*(```|~~~)/;
+const QUOTE_PREFIX = /^>\s?/;
+const NOTE_EXTENSION = /\.md$/;
 const TYPE_LABELS = { question: "question", help: "question", faq: "question", definition: "definition", formula: "formula" };
 const TYPE_ICONS = { question: "Q", definition: "D", formula: "ƒ" };
-const DAY_MS = 86400000;
+
 const MINUTE_MS = 60000;
+const DAY_MS = 86400000;
+const MINUTES_PER_HOUR = 60;
+const MINUTES_PER_DAY = 1440;
+const DAYS_PER_MONTH = 30;
 const AGAIN_DELAY_MINUTES = 10;
 const SCAN_DELAY_MS = 4000;
 const DEFAULT_NEW_PER_DAY = 20;
+
+const GRADE_AGAIN = 1;
+const GRADE_HARD = 2;
+const GRADE_GOOD = 3;
+const GRADE_EASY = 4;
 const RATINGS = [
-  { grade: 1, label: "Again", key: "1" },
-  { grade: 2, label: "Hard", key: "2" },
-  { grade: 3, label: "Good", key: "3" },
-  { grade: 4, label: "Easy", key: "4" },
+  { grade: GRADE_AGAIN, label: "Again", key: "1" },
+  { grade: GRADE_HARD, label: "Hard", key: "2" },
+  { grade: GRADE_GOOD, label: "Good", key: "3" },
+  { grade: GRADE_EASY, label: "Easy", key: "4" },
 ];
 
-const WEIGHTS = [0.4872, 1.4003, 3.7145, 13.8206, 5.1618, 1.2298, 0.8975, 0.031, 1.6474, 0.1367, 1.0461, 2.1072, 0.0793, 0.3246, 1.587, 0.2272, 2.8755];
+const INITIAL_STABILITY = [0.4872, 1.4003, 3.7145, 13.8206];
+const [
+  INITIAL_DIFFICULTY,
+  DIFFICULTY_GRADE_STEP,
+  DIFFICULTY_SHIFT,
+  DIFFICULTY_REVERSION,
+  RECALL_GROWTH,
+  RECALL_STABILITY_DECAY,
+  RECALL_GAIN,
+  FORGET_SCALE,
+  FORGET_DIFFICULTY_EXPONENT,
+  FORGET_STABILITY_EXPONENT,
+  FORGET_RECALL_GAIN,
+  HARD_PENALTY,
+  EASY_BONUS,
+] = [5.1618, 1.2298, 0.8975, 0.031, 1.6474, 0.1367, 1.0461, 2.1072, 0.0793, 0.3246, 1.587, 0.2272, 2.8755];
 const DECAY = -0.5;
 const FACTOR = 19 / 81;
 const RETENTION = 0.9;
+const MIN_DIFFICULTY = 1;
 const MAX_DIFFICULTY = 10;
 
 const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
-const initialDifficulty = (grade) => clamp(WEIGHTS[4] - (grade - 3) * WEIGHTS[5], 1, MAX_DIFFICULTY);
-const retrievability = (days, stability) => Math.pow(1 + (FACTOR * days) / stability, DECAY);
-const intervalDays = (stability) => (stability / FACTOR) * (Math.pow(RETENTION, 1 / DECAY) - 1);
+const clampDifficulty = (value) => clamp(value, MIN_DIFFICULTY, MAX_DIFFICULTY);
+const initialDifficulty = (grade) => clampDifficulty(INITIAL_DIFFICULTY - (grade - GRADE_GOOD) * DIFFICULTY_GRADE_STEP);
+const retrievability = (days, stability) => (1 + (FACTOR * days) / stability) ** DECAY;
+const intervalDays = (stability) => (stability / FACTOR) * (RETENTION ** (1 / DECAY) - 1);
+const today = () => new Date().toISOString().slice(0, 10);
 
 function nextDifficulty(difficulty, grade) {
-  const shifted = difficulty - WEIGHTS[6] * (grade - 3);
-  return clamp(WEIGHTS[7] * initialDifficulty(3) + (1 - WEIGHTS[7]) * shifted, 1, MAX_DIFFICULTY);
+  const shifted = difficulty - DIFFICULTY_SHIFT * (grade - GRADE_GOOD);
+  return clampDifficulty(DIFFICULTY_REVERSION * initialDifficulty(GRADE_GOOD) + (1 - DIFFICULTY_REVERSION) * shifted);
 }
 
 function recalledStability(difficulty, stability, recall, grade) {
-  const penalty = grade === 2 ? WEIGHTS[15] : 1;
-  const bonus = grade === 4 ? WEIGHTS[16] : 1;
-  const gain = Math.exp(WEIGHTS[8]) * (11 - difficulty) * Math.pow(stability, -WEIGHTS[9]) * (Math.exp((1 - recall) * WEIGHTS[10]) - 1);
+  const penalty = grade === GRADE_HARD ? HARD_PENALTY : 1;
+  const bonus = grade === GRADE_EASY ? EASY_BONUS : 1;
+  const gain = Math.exp(RECALL_GROWTH) * (MAX_DIFFICULTY + 1 - difficulty) * stability ** -RECALL_STABILITY_DECAY * (Math.exp((1 - recall) * RECALL_GAIN) - 1);
   return stability * (1 + gain * penalty * bonus);
 }
 
 function forgottenStability(difficulty, stability, recall) {
-  const value = WEIGHTS[11] * Math.pow(difficulty, -WEIGHTS[12]) * (Math.pow(stability + 1, WEIGHTS[13]) - 1) * Math.exp((1 - recall) * WEIGHTS[14]);
+  const value = FORGET_SCALE * difficulty ** -FORGET_DIFFICULTY_EXPONENT * ((stability + 1) ** FORGET_STABILITY_EXPONENT - 1) * Math.exp((1 - recall) * FORGET_RECALL_GAIN);
   return Math.min(value, stability);
 }
 
-function schedule(state, grade, now) {
-  if (!state) {
-    const fresh = { s: WEIGHTS[grade - 1], d: initialDifficulty(grade), reps: 1, lapses: grade === 1 ? 1 : 0 };
-    return { ...fresh, last: now, due: dueAt(fresh.s, grade, now) };
-  }
-  const recall = retrievability((now - state.last) / DAY_MS, state.s);
-  const s = grade === 1 ? forgottenStability(state.d, state.s, recall) : recalledStability(state.d, state.s, recall, grade);
-  return { s, d: nextDifficulty(state.d, grade), reps: state.reps + 1, lapses: state.lapses + (grade === 1 ? 1 : 0), last: now, due: dueAt(s, grade, now) };
-}
-
 function dueAt(stability, grade, now) {
-  if (grade === 1) return now + AGAIN_DELAY_MINUTES * MINUTE_MS;
+  if (grade === GRADE_AGAIN) return now + AGAIN_DELAY_MINUTES * MINUTE_MS;
   return now + Math.max(1, Math.round(intervalDays(stability))) * DAY_MS;
 }
 
+function schedule(state, grade, now) {
+  const lapse = grade === GRADE_AGAIN ? 1 : 0;
+  if (!state) {
+    const s = INITIAL_STABILITY[grade - 1];
+    return { s, d: initialDifficulty(grade), reps: 1, lapses: lapse, last: now, due: dueAt(s, grade, now) };
+  }
+  const recall = retrievability((now - state.last) / DAY_MS, state.s);
+  const s = lapse ? forgottenStability(state.d, state.s, recall) : recalledStability(state.d, state.s, recall, grade);
+  return { s, d: nextDifficulty(state.d, grade), reps: state.reps + 1, lapses: state.lapses + lapse, last: now, due: dueAt(s, grade, now) };
+}
+
 function intervalLabel(state, grade, now) {
-  const next = schedule(state, grade, now);
-  const minutes = (next.due - now) / MINUTE_MS;
-  if (minutes < 60) return `${Math.round(minutes)}m`;
-  const days = Math.round(minutes / 1440);
-  return days < 30 ? `${days}d` : `${(days / 30).toFixed(1)}mo`;
+  const minutes = (schedule(state, grade, now).due - now) / MINUTE_MS;
+  if (minutes < MINUTES_PER_HOUR) return `${Math.round(minutes)}m`;
+  const days = Math.round(minutes / MINUTES_PER_DAY);
+  return days < DAYS_PER_MONTH ? `${days}d` : `${(days / DAYS_PER_MONTH).toFixed(1)}mo`;
 }
 
 function hash(text) {
   let value = 5381;
   for (const char of text) value = ((value << 5) + value + char.charCodeAt(0)) | 0;
   return Math.abs(value).toString(36);
+}
+
+function readBody(lines, from) {
+  const body = [];
+  let end = from;
+  while (lines[end + 1]?.startsWith(">")) {
+    end += 1;
+    body.push(lines[end].replace(QUOTE_PREFIX, ""));
+  }
+  return { back: body.join("\n").trim(), end };
+}
+
+function buildCard(path, match, back) {
+  const type = TYPE_LABELS[match[1].toLowerCase()];
+  const front = match[2].trim();
+  if (!back || !front) return null;
+  return { id: hash(`${path}|${type}|${front}`), path, type, front, back };
 }
 
 function parseCards(path, text) {
@@ -81,16 +127,13 @@ function parseCards(path, text) {
     if (FENCE.test(lines[index])) fenced = !fenced;
     const match = fenced ? null : lines[index].match(CALLOUT);
     if (!match) continue;
-    const body = [];
-    while (lines[index + 1]?.startsWith(">")) body.push(lines[(index += 1)].replace(/^>\s?/, ""));
-    const back = body.join("\n").trim();
-    const type = TYPE_LABELS[match[1].toLowerCase()];
-    if (back && match[2].trim()) cards.push({ id: hash(`${path}|${type}|${match[2].trim()}`), path, type, front: match[2].trim(), back });
+    const { back, end } = readBody(lines, index);
+    index = end;
+    const card = buildCard(path, match, back);
+    if (card) cards.push(card);
   }
   return cards;
 }
-
-const today = () => new Date().toISOString().slice(0, 10);
 
 class ReviewModal extends Modal {
   constructor(plugin, queue) {
@@ -141,7 +184,7 @@ class ReviewModal extends Modal {
     const head = this.contentEl.createDiv({ cls: `recall-head recall-${this.card.type}` });
     head.createDiv({ cls: "recall-icon", text: TYPE_ICONS[this.card.type] });
     const titles = head.createDiv({ cls: "recall-titles" });
-    titles.createDiv({ cls: "recall-title", text: this.card.path.split("/").pop().replace(/\.md$/, "") });
+    titles.createDiv({ cls: "recall-title", text: this.card.path.split("/").pop().replace(NOTE_EXTENSION, "") });
     titles.createDiv({ cls: "recall-sub", text: `${this.card.type} · ${this.queue.length} left` });
   }
 
@@ -150,25 +193,26 @@ class ReviewModal extends Modal {
   }
 
   flip() {
-    if (!this.card) return;
-    if (this.revealed) return;
+    if (!this.card || this.revealed) return;
     this.revealed = true;
     this.render(this.answerEl, this.card.back);
     this.actions.empty();
     const state = this.plugin.data.cards[this.card.id];
-    RATINGS.forEach(({ grade, label, key }) => {
-      const button = this.actions.createEl("button", { cls: `recall-rate recall-rate-${grade}` });
-      button.createSpan({ text: `${key} ${label}` });
-      button.createSpan({ cls: "recall-interval", text: intervalLabel(state, grade, Date.now()) });
-      button.addEventListener("click", () => this.rate(grade));
-    });
+    RATINGS.forEach((rating) => this.renderRating(rating, state));
+  }
+
+  renderRating({ grade, label, key }, state) {
+    const button = this.actions.createEl("button", { cls: `recall-rate recall-rate-${grade}` });
+    button.createSpan({ text: `${key} ${label}` });
+    button.createSpan({ cls: "recall-interval", text: intervalLabel(state, grade, Date.now()) });
+    button.addEventListener("click", () => this.rate(grade));
   }
 
   async rate(grade) {
     if (!this.revealed || !this.card) return;
     const card = this.queue.shift();
     await this.plugin.grade(card, grade);
-    if (grade === 1) this.queue.push(card);
+    if (grade === GRADE_AGAIN) this.queue.push(card);
     this.done += 1;
     this.showFront();
   }
@@ -180,10 +224,31 @@ class ReviewModal extends Modal {
   }
 }
 
+class RecallSettings extends PluginSettingTab {
+  constructor(app, plugin) {
+    super(app, plugin);
+    this.plugin = plugin;
+  }
+
+  display() {
+    this.containerEl.empty();
+    new Setting(this.containerEl)
+      .setName("New cards per day")
+      .setDesc("Cards you have never reviewed that are added to each day's session.")
+      .addText((text) => text.setValue(String(this.plugin.data.newPerDay)).onChange((value) => this.saveNewPerDay(value)));
+  }
+
+  async saveNewPerDay(value) {
+    const amount = Number.parseInt(value, 10);
+    if (Number.isNaN(amount) || amount < 0) return;
+    this.plugin.data.newPerDay = amount;
+    await this.plugin.saveData(this.plugin.data);
+  }
+}
+
 module.exports = class CalloutRecall extends Plugin {
   async onload() {
     this.data = { cards: {}, newToday: { date: "", count: 0 }, newPerDay: DEFAULT_NEW_PER_DAY, ...(await this.loadData()) };
-    this.library = [];
     this.statusEl = this.addStatusBarItem();
     this.addCommand({ id: "review", name: "Review due cards", callback: () => this.review() });
     this.addCommand({ id: "review-note", name: "Review cards in this note", callback: () => this.review(this.app.workspace.getActiveFile()?.path) });
@@ -198,26 +263,26 @@ module.exports = class CalloutRecall extends Plugin {
       if (!sections.some((section) => section.type === "callout")) continue;
       cards.push(...parseCards(file.path, await this.app.vault.cachedRead(file)));
     }
-    this.library = cards;
     return cards;
   }
 
-  newAllowance() {
-    const used = this.data.newToday.date === today() ? this.data.newToday.count : 0;
-    return Math.max(0, this.data.newPerDay - used);
+  newToday() {
+    const { date, count } = this.data.newToday;
+    return date === today() ? count : 0;
   }
 
   buildQueue(cards, path) {
     const now = Date.now();
+    const { cards: states } = this.data;
     const scoped = path ? cards.filter((card) => card.path === path) : cards;
-    const due = scoped.filter((card) => this.data.cards[card.id]?.due <= now).sort((a, b) => this.data.cards[a.id].due - this.data.cards[b.id].due);
-    const fresh = scoped.filter((card) => !this.data.cards[card.id]).slice(0, path ? undefined : this.newAllowance());
-    return [...due, ...fresh];
+    const due = scoped.filter((card) => states[card.id]?.due <= now).sort((a, b) => states[a.id].due - states[b.id].due);
+    const limit = path ? undefined : Math.max(0, this.data.newPerDay - this.newToday());
+    return [...due, ...scoped.filter((card) => !states[card.id]).slice(0, limit)];
   }
 
   async refreshStatus() {
     const queue = this.buildQueue(await this.scan());
-    this.statusEl.setText(queue.length ? `Recall ${queue.length}` : "Recall 0");
+    this.statusEl.setText(`Recall ${queue.length}`);
   }
 
   async review(path) {
@@ -227,37 +292,9 @@ module.exports = class CalloutRecall extends Plugin {
   }
 
   async grade(card, grade) {
-    const now = Date.now();
-    if (!this.data.cards[card.id]) this.countNew();
-    this.data.cards[card.id] = schedule(this.data.cards[card.id], grade, now);
+    const state = this.data.cards[card.id];
+    if (!state) this.data.newToday = { date: today(), count: this.newToday() + 1 };
+    this.data.cards[card.id] = schedule(state, grade, Date.now());
     await this.saveData(this.data);
   }
-
-  countNew() {
-    const date = today();
-    const count = this.data.newToday.date === date ? this.data.newToday.count : 0;
-    this.data.newToday = { date, count: count + 1 };
-  }
 };
-
-class RecallSettings extends PluginSettingTab {
-  constructor(app, plugin) {
-    super(app, plugin);
-    this.plugin = plugin;
-  }
-
-  display() {
-    this.containerEl.empty();
-    new Setting(this.containerEl)
-      .setName("New cards per day")
-      .setDesc("Cards you have never reviewed that are added to each day's session.")
-      .addText((text) =>
-        text.setValue(String(this.plugin.data.newPerDay)).onChange(async (value) => {
-          const amount = Number.parseInt(value, 10);
-          if (Number.isNaN(amount) || amount < 0) return;
-          this.plugin.data.newPerDay = amount;
-          await this.plugin.saveData(this.plugin.data);
-        })
-      );
-  }
-}

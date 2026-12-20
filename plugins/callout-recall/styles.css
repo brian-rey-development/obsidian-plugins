@@ -38,15 +38,14 @@
 }
 
 .recall-title { font-weight: 700; }
-.recall-head .recall-sub { color: inherit; opacity: 0.85; }
 .recall-sub { color: var(--text-muted); font-family: var(--font-monospace); font-size: 0.82em; }
+.recall-head .recall-sub { color: inherit; opacity: 0.85; }
 .recall-body { padding: 1.2em; background: var(--comic-paper, var(--background-primary)); }
 .recall-front { font-size: 1.15em; font-weight: 600; }
 .recall-answer { margin-top: 1em; padding-top: 0.8em; border-top: 1px dashed var(--background-modifier-border); }
 .recall-actions { display: flex; gap: 0.5em; margin-top: 1.1em; }
-.recall-rate { display: flex; flex: 1; flex-direction: column; align-items: center; gap: 0.15em; height: auto; padding: 0.5em 0.4em; }
+.recall-rate { display: flex; flex: 1; flex-direction: column; align-items: center; gap: 0.15em; height: auto; padding: 0.5em 0.4em; color: #100d14; }
 .recall-interval { color: var(--text-muted); font-family: var(--font-monospace); font-size: 0.8em; }
-.recall-rate { color: #100d14; }
 .recall-rate-1 { background: var(--color-red) !important; color: #ffffff; }
 .recall-rate-2 { background: var(--color-orange) !important; }
 .recall-rate-3 { background: var(--color-green) !important; }
