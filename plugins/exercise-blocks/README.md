@@ -36,6 +36,29 @@ A `formula` answer is correct when it gives the same values as yours for many sa
 
 Each try triggers a `study:attempt` workspace event. Mistake Log listens to it. Attempts are saved in the plugin `data.json`.
 
+## Structure
+
+```
+exercise-blocks/
+  main.js            generated bundle, do not edit
+  src/
+    main.js          plugin class
+    constants.js     named constants
+    parser.js        math tokenizer and parser
+    grading.js       answer checking
+    spec.js          block validation and helpers
+    card.js          card view
+    dom.js           element helper
+```
+
+- `main.js` registers the code block processor and saves attempts.
+- `constants.js` holds every named constant of the plugin.
+- `parser.js` turns a math expression into a function.
+- `grading.js` decides if a given answer is correct.
+- `spec.js` validates the YAML block and builds titles, ids and status.
+- `card.js` draws the exercise card and handles its buttons.
+- `dom.js` creates an element with a class and text.
+
 ## Install
 
 Copy this folder to `.obsidian/plugins/exercise-blocks` in your vault. Then enable **Exercise Blocks** in **Settings → Community plugins**.
