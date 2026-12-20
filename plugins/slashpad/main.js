@@ -13,9 +13,6 @@ const LINK_INSERT_DELAY_MS = 1000;
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 const INK = "#1f2328";
-const GRID_COLOR = "#89919c";
-const GRID_SIZE = 16;
-const GRID_ID = "slash-grid";
 const SVG_OPENING = /^(<\?xml[^>]*>\s*)?<svg[\s>]/i;
 const SVG_CLOSING = /<\/svg>$/i;
 const SVG_ELEMENT = /<svg[\s>][\s\S]*?<\/svg>/gi;
@@ -39,9 +36,6 @@ const NAME_LENGTH = 40;
 const NAMED_COLORS = { white: [255, 255, 255], black: [0, 0, 0] };
 const LUMA_WEIGHTS = [0.2126, 0.7152, 0.0722];
 const CHANNEL_MAX = 255;
-const GRID_LINE_OPACITY = ".22";
-const FRAME_OPACITY = ".5";
-const FRAME_RADIUS = 8;
 const BACKDROP_TOLERANCE = 0.02;
 const BACKDROP_ORIGIN_MAX = 1;
 const NON_CONTENT_TAGS = ["defs", "style", "title", "desc"];
@@ -154,46 +148,12 @@ function removeUnsafe(svg) {
   }
 }
 
-function createSvgElement(doc, name, attributes) {
-  const element = doc.createElementNS(SVG_NS, name);
-  Object.entries(attributes).forEach(([key, value]) => element.setAttribute(key, value));
-  return element;
-}
-
-function gridPattern(doc) {
-  const pattern = createSvgElement(doc, "pattern", {
-    id: GRID_ID,
-    width: GRID_SIZE,
-    height: GRID_SIZE,
-    patternUnits: "userSpaceOnUse",
-  });
-  const lines = { d: `M${GRID_SIZE} 0 H0 V${GRID_SIZE}`, fill: "none", stroke: GRID_COLOR, "stroke-opacity": GRID_LINE_OPACITY };
-  pattern.appendChild(createSvgElement(doc, "path", lines));
-  return pattern;
-}
-
 function readViewBox(svg) {
   const parsed = (svg.getAttribute("viewBox") || "").trim().split(/[\s,]+/).map(Number);
   if (parsed.length === 4 && !parsed.some(Number.isNaN)) return parsed;
   const [width, height] = ["width", "height"].map((name) => Number.parseFloat(svg.getAttribute(name)));
   const absolute = (name) => /^[\d.]+(px)?$/.test(svg.getAttribute(name) || "");
   return absolute("width") && absolute("height") ? [0, 0, width, height] : null;
-}
-
-function addGrid(doc, svg, box) {
-  const [x, y, width, height] = box;
-  const area = {
-    x: x - GRID_SIZE,
-    y: y - GRID_SIZE,
-    width: width + GRID_SIZE * 2,
-    height: height + GRID_SIZE * 2,
-  };
-  svg.setAttribute("viewBox", Object.values(area).join(" "));
-  svg.setAttribute("width", area.width);
-  svg.setAttribute("height", area.height);
-  const frame = { ...area, rx: FRAME_RADIUS, fill: `url(#${GRID_ID})`, stroke: GRID_COLOR, "stroke-opacity": FRAME_OPACITY };
-  svg.prepend(gridPattern(doc), createSvgElement(doc, "rect", frame));
-  return area.width;
 }
 
 function removeBackdrop(svg, box) {
@@ -236,7 +196,9 @@ function toFigure(source) {
   svg.setAttribute("xmlns", SVG_NS);
   if (!svg.getAttribute("font-family") && !svg.style.fontFamily) svg.setAttribute("font-family", FONT_STACK);
   svg.style.color = INK;
-  const width = addGrid(doc, svg, box);
+  const [, , width, height] = box;
+  svg.setAttribute("width", width);
+  svg.setAttribute("height", height);
   const embedWidth = Math.min(MAX_EMBED_WIDTH, Math.max(MIN_EMBED_WIDTH, Math.round(width * EMBED_SCALE)));
   return { markup: new XMLSerializer().serializeToString(doc), title, embedWidth };
 }

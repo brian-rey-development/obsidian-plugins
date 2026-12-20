@@ -39,7 +39,7 @@ The plugin also fixes the SVG so it looks right in light and dark mode.
 
 - Sets the ink color to the dark ink of a light note, and drops a white or black backdrop rectangle.
 - Flips the light grays of diagrams drawn for a dark chat window.
-- Gives the figure a numeric size, a sans serif font when it has none, and a grid frame.
+- Gives the figure a numeric size and a sans serif font when it has none.
 - Removes scripts and `on*` handlers.
 - Inverts the figure in dark mode with a CSS filter, so any palette keeps its hue.
 
