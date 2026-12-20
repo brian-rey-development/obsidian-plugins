@@ -21,6 +21,25 @@ The plugin writes `Study/Mistakes.md` between the markers `<!-- mistake-log:star
 
 The note path is a setting.
 
+## Structure
+
+```
+mistake-log/
+  main.js            generated bundle, do not edit
+  src/
+    main.js          plugin class
+    constants.js     named constants
+    entries.js       open and fixed entries
+    note.js          note text builders
+    settings.js      settings tab
+```
+
+- `main.js` listens to attempts, collects marked callouts and writes the note.
+- `constants.js` holds every named constant of the plugin.
+- `entries.js` builds the open entry and the fixed list after an attempt.
+- `note.js` formats rows and lines, and replaces the block between the markers.
+- `settings.js` shows the setting for the note path.
+
 ## Install
 
 Copy this folder to `.obsidian/plugins/mistake-log` in your vault. Then enable **Mistake Log** in **Settings → Community plugins**.
