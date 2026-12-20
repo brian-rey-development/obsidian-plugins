@@ -9,6 +9,8 @@ const MIN_COMPARABLE_POINTS = 4;
 const SAMPLES = [0.37, 1.21, 2.9, 4.4, -0.83, 7.1, 0.05, 3.3];
 const SAMPLE_STRIDE = 3;
 const HASH_BASE = 36;
+const DEFAULT_TITLE = "Exercise";
+const ANSWER_SEPARATOR = " or ";
 
 const FUNCTIONS = {
   max: Math.max, min: Math.min, abs: Math.abs, sqrt: Math.sqrt, sin: Math.sin, cos: Math.cos,
@@ -44,104 +46,6 @@ function tokenize(source) {
 }
 
 const combine = (op, left, right) => (vars) => OPERATORS[op](left(vars), right(vars));
-
-class Parser {
-  constructor(tokens) {
-    this.tokens = tokens;
-    this.pos = 0;
-    this.free = new Set();
-  }
-
-  peek() {
-    return this.tokens[this.pos];
-  }
-
-  isOp(value) {
-    const token = this.peek();
-    return token?.type === "op" && token.value === value;
-  }
-
-  expect(value) {
-    if (!this.isOp(value)) throw new Error(`Expected ${value}`);
-    this.pos += 1;
-  }
-
-  parse() {
-    const node = this.expression();
-    if (this.peek()) throw new Error("Unexpected input");
-    return node;
-  }
-
-  expression() {
-    let left = this.term();
-    while (this.isOp("+") || this.isOp("-")) {
-      const op = this.tokens[this.pos++].value;
-      left = combine(op, left, this.term());
-    }
-    return left;
-  }
-
-  startsFactor() {
-    const token = this.peek();
-    return token && (token.type !== "op" || token.value === "(");
-  }
-
-  term() {
-    let left = this.unary();
-    for (;;) {
-      if (this.isOp("*") || this.isOp("/")) left = combine(this.tokens[this.pos++].value, left, this.unary());
-      else if (this.startsFactor()) left = combine("*", left, this.unary());
-      else return left;
-    }
-  }
-
-  unary() {
-    if (this.isOp("-")) {
-      this.pos += 1;
-      const inner = this.unary();
-      return (vars) => -inner(vars);
-    }
-    if (this.isOp("+")) this.pos += 1;
-    return this.power();
-  }
-
-  power() {
-    const base = this.primary();
-    if (!this.isOp("^")) return base;
-    this.pos += 1;
-    return combine("^", base, this.unary());
-  }
-
-  call(fn) {
-    this.expect("(");
-    const args = [this.expression()];
-    while (this.isOp(",")) {
-      this.pos += 1;
-      args.push(this.expression());
-    }
-    this.expect(")");
-    return (vars) => fn(...args.map((arg) => arg(vars)));
-  }
-
-  primary() {
-    const token = this.tokens[this.pos++];
-    if (!token) throw new Error("Unexpected end");
-    if (token.type === "num") return () => token.value;
-    if (token.type === "id") return this.identifier(token.value);
-    if (token.value !== "(") throw new Error(`Unexpected ${token.value}`);
-    const inner = this.expression();
-    this.expect(")");
-    return inner;
-  }
-
-  identifier(name) {
-    const lower = name.toLowerCase();
-    if (FUNCTIONS[lower] && this.isOp("(")) return this.call(FUNCTIONS[lower]);
-    if (name in CONSTANTS) return () => CONSTANTS[name];
-    this.free.add(name);
-    return (vars) => vars[name];
-  }
-}
 
 function compile(source) {
   const parser = new Parser(tokenize(normalizeMath(source)));
@@ -188,6 +92,15 @@ function sameFunction(givenSource, expectedSource) {
 const normalizeText = (value) =>
   String(value).toLowerCase().replace(/\s+/g, " ").replace(/[.!?]+$/, "").trim();
 
+const answerText = (spec) => [].concat(spec.answer).join(ANSWER_SEPARATOR);
+
+const titleOf = (spec) => spec.title ?? DEFAULT_TITLE;
+
+const statusOf = (state) => {
+  if (!state) return "new";
+  return state.solved ? "solved" : "open";
+};
+
 function hash(text) {
   let value = 5381;
   for (const char of text) value = ((value << 5) + value + char.charCodeAt(0)) | 0;
@@ -233,6 +146,110 @@ function createEl(parent, tag, cls, text) {
   return el;
 }
 
+class Parser {
+  constructor(tokens) {
+    this.tokens = tokens;
+    this.pos = 0;
+    this.free = new Set();
+  }
+
+  peek() {
+    return this.tokens[this.pos];
+  }
+
+  next() {
+    const token = this.tokens[this.pos];
+    this.pos += 1;
+    return token;
+  }
+
+  isOp(value) {
+    const token = this.peek();
+    return token?.type === "op" && token.value === value;
+  }
+
+  expect(value) {
+    if (!this.isOp(value)) throw new Error(`Expected ${value}`);
+    this.pos += 1;
+  }
+
+  parse() {
+    const node = this.expression();
+    if (this.peek()) throw new Error("Unexpected input");
+    return node;
+  }
+
+  expression() {
+    let left = this.term();
+    while (this.isOp("+") || this.isOp("-")) {
+      const op = this.next().value;
+      left = combine(op, left, this.term());
+    }
+    return left;
+  }
+
+  startsFactor() {
+    const token = this.peek();
+    return token && (token.type !== "op" || token.value === "(");
+  }
+
+  term() {
+    let left = this.unary();
+    for (;;) {
+      if (this.isOp("*") || this.isOp("/")) left = combine(this.next().value, left, this.unary());
+      else if (this.startsFactor()) left = combine("*", left, this.unary());
+      else return left;
+    }
+  }
+
+  unary() {
+    if (this.isOp("-")) {
+      this.pos += 1;
+      const inner = this.unary();
+      return (vars) => -inner(vars);
+    }
+    if (this.isOp("+")) this.pos += 1;
+    return this.power();
+  }
+
+  power() {
+    const base = this.primary();
+    if (!this.isOp("^")) return base;
+    this.pos += 1;
+    return combine("^", base, this.unary());
+  }
+
+  call(fn) {
+    this.expect("(");
+    const args = [this.expression()];
+    while (this.isOp(",")) {
+      this.pos += 1;
+      args.push(this.expression());
+    }
+    this.expect(")");
+    return (vars) => fn(...args.map((arg) => arg(vars)));
+  }
+
+  primary() {
+    const token = this.next();
+    if (!token) throw new Error("Unexpected end");
+    if (token.type === "num") return () => token.value;
+    if (token.type === "id") return this.identifier(token.value);
+    if (token.value !== "(") throw new Error(`Unexpected ${token.value}`);
+    const inner = this.expression();
+    this.expect(")");
+    return inner;
+  }
+
+  identifier(name) {
+    const lower = name.toLowerCase();
+    if (FUNCTIONS[lower] && this.isOp("(")) return this.call(FUNCTIONS[lower]);
+    if (name in CONSTANTS) return () => CONSTANTS[name];
+    this.free.add(name);
+    return (vars) => vars[name];
+  }
+}
+
 class ExerciseCard extends MarkdownRenderChild {
   constructor(plugin, spec, el, sourcePath) {
     super(el);
@@ -265,7 +282,7 @@ class ExerciseCard extends MarkdownRenderChild {
     const head = createEl(this.containerEl, "div", "exb-head");
     createEl(head, "div", "exb-icon", TYPE_ICONS[spec.type]);
     const titles = createEl(head, "div", "exb-titles");
-    createEl(titles, "div", "exb-title", spec.title ?? "Exercise");
+    createEl(titles, "div", "exb-title", titleOf(spec));
     createEl(titles, "div", "exb-sub", spec.unit ? `${spec.type} · ${spec.unit}` : spec.type);
   }
 
@@ -312,7 +329,7 @@ class ExerciseCard extends MarkdownRenderChild {
     let result;
     try {
       result = grade(this.spec, given);
-    } catch (error) {
+    } catch {
       return this.showMessage("bad", "I could not read that expression.");
     }
     this.plugin.record(this.key, this.spec, this.sourcePath, given, result.correct);
@@ -321,9 +338,8 @@ class ExerciseCard extends MarkdownRenderChild {
   }
 
   showResult(correct) {
-    this.feedback.empty();
-    createEl(this.feedback, "div", `exb-message ${correct ? "is-good" : "is-bad"}`, correct ? "Correct" : "Not yet");
-    if (correct && this.spec.explain) this.renderMarkdown(createEl(this.feedback, "div", "exb-explain"), String(this.spec.explain));
+    this.showMessage(correct ? "good" : "bad", correct ? "Correct" : "Not yet");
+    if (correct) this.appendMarkdown(this.spec.explain);
   }
 
   showMessage(kind, text) {
@@ -331,22 +347,24 @@ class ExerciseCard extends MarkdownRenderChild {
     createEl(this.feedback, "div", `exb-message is-${kind}`, text);
   }
 
+  appendMarkdown(text) {
+    if (text) this.renderMarkdown(createEl(this.feedback, "div", "exb-explain"), String(text));
+  }
+
   showHint() {
     this.feedback.empty();
-    this.renderMarkdown(createEl(this.feedback, "div", "exb-explain"), String(this.spec.hint));
+    this.appendMarkdown(this.spec.hint);
   }
 
   reveal() {
-    this.feedback.empty();
-    const answer = [].concat(this.spec.answer).join(" or ");
-    createEl(this.feedback, "div", "exb-message is-info", `Answer: ${answer}`);
-    if (this.spec.explain) this.renderMarkdown(createEl(this.feedback, "div", "exb-explain"), String(this.spec.explain));
+    this.showMessage("info", `Answer: ${answerText(this.spec)}`);
+    this.appendMarkdown(this.spec.explain);
   }
 
   refreshRows() {
     const state = this.plugin.stateOf(this.key);
     this.rows.empty();
-    this.addRow("status", state?.solved ? "solved" : state ? "open" : "new");
+    this.addRow("status", statusOf(state));
     this.addRow("tries", String(state?.tries ?? 0));
   }
 
@@ -382,7 +400,7 @@ module.exports = class ExerciseBlocks extends Plugin {
     const solved = correct || Boolean(previous?.solved);
     this.data.attempts[key] = { tries, solved, last: Date.now() };
     await this.saveData(this.data);
-    const payload = { path, id: spec.id, title: spec.title ?? "Exercise", given, expected: [].concat(spec.answer).join(" or "), correct, tries };
+    const payload = { path, id: spec.id, title: titleOf(spec), given, expected: answerText(spec), correct, tries };
     this.app.workspace.trigger(ATTEMPT_EVENT, payload);
   }
 };
