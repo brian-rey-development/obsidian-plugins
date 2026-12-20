@@ -13,6 +13,7 @@ const TEXT_INPUT_SELECTOR = "input, textarea";
 const CODE_VIEW_SELECTOR = ".plain-code-view";
 const CARD_IFRAME_SELECTOR = "iframe.embed-iframe";
 const IFRAME_SCAN_MS = 250;
+const SVG_MARKUP = /data:image\/svg\+xml|<svg[\s>]/i;
 const PREVIEW_MODES = { off: "Never", large: "When it joins 3 or more lines", always: "Always" };
 const DEFAULT_PREVIEW = "large";
 const LARGE_CHANGE_LINES = 3;
@@ -228,6 +229,8 @@ module.exports = class PasteReflow extends Plugin {
   handlePaste(event) {
     if (!this.shouldHandle(event)) return;
     const text = event.clipboardData?.getData("text/plain") ?? "";
+    const html = event.clipboardData?.getData("text/html") ?? "";
+    if (SVG_MARKUP.test(text) || SVG_MARKUP.test(html)) return;
     const transformed = transformPaste(text);
     if (transformed === text) return;
     event.preventDefault();
