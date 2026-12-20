@@ -881,12 +881,19 @@ body {
   overflow: auto hidden;
 }
 
+.table-wrapper {
+  width: fit-content;
+  max-width: 100%;
+  margin-inline: auto;
+}
+
+.markdown-rendered table {
+  margin-inline: auto;
+}
+
 .markdown-rendered th {
-  font-family: var(--spider-display);
-  font-weight: 800;
-  font-style: italic;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-family: var(--font-text-theme);
+  font-weight: 700;
 }
 
 .markdown-rendered mark,
