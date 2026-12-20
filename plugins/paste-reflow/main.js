@@ -14,8 +14,15 @@ const CODE_VIEW_SELECTOR = ".plain-code-view";
 const CARD_IFRAME_SELECTOR = "iframe.embed-iframe";
 const IFRAME_SCAN_MS = 250;
 const SVG_MARKUP = /data:image\/svg\+xml|<svg[\s>]/i;
-const PREVIEW_MODES = { off: "Never", large: "When it joins 3 or more lines", always: "Always" };
-const DEFAULT_PREVIEW = "large";
+const PREVIEW_OFF = "off";
+const PREVIEW_LARGE = "large";
+const PREVIEW_ALWAYS = "always";
+const PREVIEW_MODES = {
+  [PREVIEW_OFF]: "Never",
+  [PREVIEW_LARGE]: "When it joins 3 or more lines",
+  [PREVIEW_ALWAYS]: "Always",
+};
+const DEFAULT_PREVIEW = PREVIEW_LARGE;
 const LARGE_CHANGE_LINES = 3;
 const PREVIEW_CHARS = 2500;
 const MAX_WRAPPED_LINE = 120;
@@ -37,6 +44,11 @@ const MERMAID_TYPED = /^(sequenceDiagram|classDiagram|stateDiagram|erDiagram|req
 const MERMAID_BARE = /^(gantt|journey|mindmap|timeline|pie(\s+showData)?|pie\s+title\b.*)$/;
 const FENCE_LINE = /^\s*(```|~~~)/;
 const QUOTE_MARKERS = /^[ \t]*(>[ \t]*)+/;
+const LINE_BREAKS = /\r\n?/g;
+const TRAILING_SPACE = /\s+$/;
+const PLACEHOLDER_MARK = "\u0000";
+
+const normalizeNewlines = (text) => text.replace(LINE_BREAKS, "\n");
 
 function mathLines(prefix, body) {
   const quoted = prefix.includes(">");
@@ -66,9 +78,8 @@ function convertDelimiters(text) {
 
 function fixLatex(text) {
   const kept = [];
-  const masked = text
-    .replace(/\r\n?/g, "\n")
-    .replace(PROTECTED, (match) => `\u0000${kept.push(match) - 1}\u0000`);
+  const masked = normalizeNewlines(text)
+    .replace(PROTECTED, (match) => `${PLACEHOLDER_MARK}${kept.push(match) - 1}${PLACEHOLDER_MARK}`);
   return convertDelimiters(masked).replace(PLACEHOLDER, (_, index) => kept[index]);
 }
 
@@ -80,7 +91,7 @@ function isMermaid(text) {
 }
 
 function fenceMermaid(text) {
-  return `\`\`\`mermaid\n${text.replace(/\r\n?/g, "\n").trim()}\n\`\`\`\n`;
+  return `\`\`\`mermaid\n${normalizeNewlines(text).trim()}\n\`\`\`\n`;
 }
 
 function insideFence(editor) {
@@ -93,18 +104,8 @@ function insideFence(editor) {
   return open;
 }
 
-function transformPaste(text) {
-  const fixed = fixLatex(text);
-  if (!fixed.includes("\n") || fixed.includes("```")) return fixed;
-  return reflow(fixed);
-}
-
-function isBlock(line) {
-  return BLOCK_START.test(line);
-}
-
 function isStandalone(line) {
-  return isBlock(line) || ALL_CAPS.test(line);
+  return BLOCK_START.test(line) || ALL_CAPS.test(line);
 }
 
 function measureWrapWidth(lines) {
@@ -145,14 +146,15 @@ function append(out, line, context) {
 }
 
 function reflow(text) {
-  const lines = text.replace(/\r\n?/g, "\n").split("\n").map((line) => line.replace(/\s+$/, ""));
+  const lines = normalizeNewlines(text).split("\n").map((line) => line.replace(TRAILING_SPACE, ""));
   const context = { hadBlankLine: false, lastLength: 0, wrapWidth: measureWrapWidth(lines) };
   const out = [];
   let inFence = false;
   for (const line of lines) {
-    if (FENCE.test(line)) inFence = !inFence;
-    if (inFence && FENCE.test(line) && context.hadBlankLine && out.length) out.push("");
-    if (inFence || FENCE.test(line)) {
+    const isFenceLine = FENCE.test(line);
+    if (isFenceLine) inFence = !inFence;
+    if (inFence && isFenceLine && context.hadBlankLine && out.length) out.push("");
+    if (inFence || isFenceLine) {
       out.push(line);
       Object.assign(context, { hadBlankLine: false, lastLength: 0 });
     } else if (line.trim() === "" || FIGURE_CODE.test(line.trim())) {
@@ -163,6 +165,12 @@ function reflow(text) {
     }
   }
   return out.join("\n");
+}
+
+function transformPaste(text) {
+  const fixed = fixLatex(text);
+  if (!fixed.includes("\n") || fixed.includes("```")) return fixed;
+  return reflow(fixed);
 }
 
 class PreviewModal extends Modal {
@@ -207,6 +215,29 @@ class PreviewModal extends Modal {
   onClose() {
     this.contentEl.empty();
     this.onChoose(this.chosen);
+  }
+}
+
+class PasteReflowSettings extends PluginSettingTab {
+  constructor(app, plugin) {
+    super(app, plugin);
+    this.plugin = plugin;
+  }
+
+  display() {
+    this.containerEl.empty();
+    new Setting(this.containerEl)
+      .setName("Preview before pasting")
+      .setDesc("Shows the original and the reflowed text side by side, so a wrong guess never costs you text.")
+      .addDropdown((dropdown) =>
+        dropdown
+          .addOptions(PREVIEW_MODES)
+          .setValue(this.plugin.settings.preview)
+          .onChange(async (value) => {
+            this.plugin.settings.preview = value;
+            await this.plugin.saveData(this.plugin.settings);
+          })
+      );
   }
 }
 
@@ -273,8 +304,8 @@ module.exports = class PasteReflow extends Plugin {
   }
 
   wantsPreview(original, transformed) {
-    if (this.settings.preview === "always") return true;
-    if (this.settings.preview === "off") return false;
+    if (this.settings.preview === PREVIEW_ALWAYS) return true;
+    if (this.settings.preview === PREVIEW_OFF) return false;
     return original.split("\n").length - transformed.split("\n").length >= LARGE_CHANGE_LINES;
   }
 
@@ -313,26 +344,3 @@ module.exports = class PasteReflow extends Plugin {
     else editor.setValue(fixed);
   }
 };
-
-class PasteReflowSettings extends PluginSettingTab {
-  constructor(app, plugin) {
-    super(app, plugin);
-    this.plugin = plugin;
-  }
-
-  display() {
-    this.containerEl.empty();
-    new Setting(this.containerEl)
-      .setName("Preview before pasting")
-      .setDesc("Shows the original and the reflowed text side by side, so a wrong guess never costs you text.")
-      .addDropdown((dropdown) =>
-        dropdown
-          .addOptions(PREVIEW_MODES)
-          .setValue(this.plugin.settings.preview)
-          .onChange(async (value) => {
-            this.plugin.settings.preview = value;
-            await this.plugin.saveData(this.plugin.settings);
-          })
-      );
-  }
-}
