@@ -10,6 +10,7 @@ Text copied from a PDF usually breaks in the middle of each sentence. This plugi
 | A word split with a hyphen at the end of a line | The whole word |
 | `\(x^2\)` | `$x^2$` |
 | `\[x^2\]` | `$$x^2$$` |
+| Mermaid code that starts with `graph TD`, `flowchart LR`, `sequenceDiagram` and similar | A `mermaid` code block, unless the cursor is already inside a code block |
 
 Headings, lists, quotes and tables keep their own lines. Text with a code block keeps all its line breaks, and the LaTeX inside code stays as it is. Lines that hold only a textbook figure code, such as `FIG12 3.4`, are removed.
 

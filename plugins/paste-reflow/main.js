@@ -31,6 +31,11 @@ const BARE_BLOCK = /^([ \t>]*)\[[ \t]*\n((?:(?![ \t>]*[\[\]][ \t]*$)[^\n]*\n)+?)
 const INLINE_MATH = /(?<!\\)\\\(((?:(?!\\\()[^\n])+?)(?<!\\)\\\)/g;
 const LOOKS_LIKE_MATH = /^\s[\s\S]*\s$|\\[a-zA-Z]+|[\^_=+<>]|^[a-zA-Z]$/;
 const LOOKS_LIKE_BARE_MATH = /^(?![\s\S]*")[\s\S]*(\\[a-zA-Z]+|\^|=|_\{)/;
+const MERMAID_DIRECTIVE = /^%%.*$/;
+const MERMAID_FLOW = /^(graph|flowchart)\s+(TB|TD|BT|RL|LR)\b/;
+const MERMAID_TYPED = /^(sequenceDiagram|classDiagram|stateDiagram|erDiagram|requirementDiagram|gitGraph|quadrantChart|xychart-beta|sankey-beta|block-beta)\b/;
+const MERMAID_BARE = /^(gantt|journey|mindmap|timeline|pie(\s+showData)?|pie\s+title\b.*)$/;
+const FENCE_LINE = /^\s*(```|~~~)/;
 const QUOTE_MARKERS = /^[ \t]*(>[ \t]*)+/;
 
 function mathLines(prefix, body) {
@@ -65,6 +70,27 @@ function fixLatex(text) {
     .replace(/\r\n?/g, "\n")
     .replace(PROTECTED, (match) => `\u0000${kept.push(match) - 1}\u0000`);
   return convertDelimiters(masked).replace(PLACEHOLDER, (_, index) => kept[index]);
+}
+
+function isMermaid(text) {
+  const lines = text.split("\n").map((line) => line.trim()).filter(Boolean);
+  const first = lines.find((line) => !MERMAID_DIRECTIVE.test(line));
+  if (lines.length < 2 || !first || FENCE_LINE.test(lines[0])) return false;
+  return MERMAID_FLOW.test(first) || MERMAID_TYPED.test(first) || MERMAID_BARE.test(first);
+}
+
+function fenceMermaid(text) {
+  return `\`\`\`mermaid\n${text.replace(/\r\n?/g, "\n").trim()}\n\`\`\`\n`;
+}
+
+function insideFence(editor) {
+  if (!editor) return false;
+  const { line } = editor.getCursor();
+  let open = false;
+  for (let index = 0; index < line; index++) {
+    if (FENCE_LINE.test(editor.getLine(index))) open = !open;
+  }
+  return open;
 }
 
 function transformPaste(text) {
@@ -231,13 +257,19 @@ module.exports = class PasteReflow extends Plugin {
     const text = event.clipboardData?.getData("text/plain") ?? "";
     const html = event.clipboardData?.getData("text/html") ?? "";
     if (SVG_MARKUP.test(text) || SVG_MARKUP.test(html)) return;
-    const transformed = transformPaste(text);
+    const transformed = this.transform(text);
     if (transformed === text) return;
     event.preventDefault();
     event.stopImmediatePropagation();
     const target = event.target;
     if (!this.wantsPreview(text, transformed)) return this.replay(target, transformed);
     new PreviewModal(this.app, text, transformed, (chosen) => this.finishPaste(target, chosen)).open();
+  }
+
+  transform(text) {
+    const editor = this.app.workspace.activeEditor?.editor;
+    if (isMermaid(text) && !insideFence(editor)) return fenceMermaid(text);
+    return transformPaste(text);
   }
 
   wantsPreview(original, transformed) {
